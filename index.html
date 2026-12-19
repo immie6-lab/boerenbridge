@@ -110,12 +110,34 @@ box-shadow:inset 0 0 0 2px #ffffff35,inset 0 0 0 10px #0f245c,inset 0 0 0 12px #
 @keyframes flyB{from{translate:0 180px;rotate:12deg;opacity:.3}}@keyframes flyL{from{translate:-180px 0;rotate:-20deg;opacity:.3}}@keyframes flyT{from{translate:0 -160px;rotate:-10deg;opacity:.3}}@keyframes flyR{from{translate:180px 0;rotate:20deg;opacity:.3}}
 .tc{transition:translate .42s ease-in,opacity .42s ease-in,scale .42s ease-in}
 .sw-b{translate:0 220px;opacity:0;scale:.6}.sw-l{translate:-240px 0;opacity:0;scale:.6}.sw-t{translate:0 -220px;opacity:0;scale:.6}.sw-r{translate:240px 0;opacity:0;scale:.6}
+#bigbox{position:absolute;left:50%;top:46%;translate:-50% -50%;z-index:7;pointer-events:none}
+#bigbox div{width:min(280px,72vw);aspect-ratio:1;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:18px;color:#fff;background:var(--delft);border:4px solid #fff;box-shadow:0 20px 50px #000a;animation:bigbox 3.2s forwards}
+#bigbox div.over{background:var(--red)}#bigbox div.under{background:var(--gold);color:#2a1d00}
+#bigbox b{font:clamp(64px,16vw,104px)/1 'DM Serif Display',serif}
+#bigbox span{font:clamp(20px,4.5vw,28px)/1.15 'DM Serif Display',serif}
+#bigbox small{font-size:14px;font-weight:600;opacity:.85}
+@keyframes bigbox{0%{scale:.3;opacity:0;rotate:-8deg}10%{scale:1.06;opacity:1;rotate:0deg}16%{scale:1}85%{opacity:1;scale:1}100%{opacity:0;scale:.95}}
+#tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:2px 0 4px}
+#tools:empty{display:none}
+.emo{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.emo button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff40;background:#ffffff1a;font-size:22px;line-height:1;display:grid;place-items:center;transition:scale .12s,background .12s}
+.emo button:hover{background:#ffffff33;scale:1.12}.emo button:active{scale:.92}
+.vbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:13px;color:#d3defa}
+.vbtn{border:0;border-radius:22px;padding:8px 14px;min-height:40px;font-weight:800;font-size:14px;background:#fff;color:var(--navy)}
+.vbtn.live{background:var(--green);color:#fff}.vbtn.mut{background:var(--red);color:#fff}.vbtn.out{background:#ffffff26;color:#fff}
+.box .vbar{color:var(--soft);justify-content:flex-start;margin:4px 0 10px}.box .vbtn{background:var(--delft);color:#fff}.box .vbtn.out{background:var(--line);color:var(--ink)}
+.mic{display:inline-block;background:var(--green)!important;color:#fff!important}
+.emote{position:absolute;z-index:9;pointer-events:none;translate:-50% -100%;display:flex;flex-direction:column;align-items:center;animation:emote 2.6s forwards}
+.emote b{font-size:54px;line-height:1;filter:drop-shadow(0 6px 10px #0007)}
+.emote span{background:#fff;color:var(--navy);font-weight:800;font-size:14px;border-radius:12px;padding:3px 10px;white-space:nowrap;box-shadow:0 4px 12px #0006;margin-top:2px}
+@keyframes emote{0%{opacity:0;scale:.3;translate:-50% -60%}12%{opacity:1;scale:1.2;translate:-50% -100%}20%{scale:1;rotate:-6deg}30%{rotate:6deg}40%{rotate:0deg}80%{opacity:1}100%{opacity:0;translate:-50% -150%}}
 #flash{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:6;pointer-events:none}
 #flash div{font:clamp(26px,5vw,44px)/1.05 'DM Serif Display',serif;background:var(--gold);color:#2a1d00;padding:10px 22px;border-radius:16px;box-shadow:0 10px 30px #0008;white-space:nowrap;animation:flash 1.5s forwards;rotate:-3deg}
 #flash div.bad{background:var(--red);color:#fff}
 @keyframes flash{0%{scale:.3;opacity:0}12%{scale:1.1;opacity:1}20%{scale:1}80%{opacity:1}100%{opacity:0;scale:1.05}}
 </style>
   <div id="flash"></div>
+  <div id="bigbox"></div>
 <style>
 .card{width:var(--cw);height:calc(var(--cw)*1.42);flex:none;position:relative;border-radius:10px;border:1px solid #0c1c4826;background:linear-gradient(155deg,#fff 0%,#fbf8f1 70%,#f1ece0 100%);color:#15203f;box-shadow:0 2px 0 #0c1c4814,0 8px 16px -4px #06123899;padding:0;font-family:'DM Serif Display',serif;transition:translate .15s,box-shadow .15s}
 .card::after{content:'';position:absolute;inset:4px;border:1px solid #1f45a826;border-radius:7px;pointer-events:none}
@@ -156,6 +178,7 @@ box-shadow:inset 0 0 0 2px #ffffff35,inset 0 0 0 10px #0f245c,inset 0 0 0 12px #
   <div id="bid"></div>
   <div id="me"></div>
   <div id="hand"></div>
+  <div id="tools"></div>
   <button id="peekbtn" hidden>Vorige slag</button>
   <div id="peek"></div>
   <div id="ov"></div>
@@ -238,7 +261,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const plural=(n,a,b)=>n===1?a:b;
 const clean=s=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim().slice(0,16);
 let S=null,timer=null,peek=false,prevV=null,tab='cpu';
-const fx={dealt:false,played:null,bid:null,flash:null};
+const fx={dealt:false,played:null,bid:null,flash:null,big:null};
 
 /* ---------- geluid ---------- */
 let AC=null,muted=false;
@@ -263,6 +286,42 @@ const SFX={
   bad:()=>[392,370,349,330].forEach((f,i)=>tone(f,i*.34,i===3?1:.32,{type:'sawtooth',vol:.06,vib:i===3?9:0,to:i===3?280:null})),
   win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.13,i===6?.8:.25,{type:'triangle',vol:.14}))
 };
+Object.assign(SFX,{
+  over:()=>SFX.trump(),under:()=>SFX.other(),equal:()=>SFX.mine(),
+  emote1:()=>[880,820,760,700,640].forEach((f,i)=>tone(f,i*.09,.08,{type:'triangle',vol:.12})),
+  emote2:()=>tone(400,0,.45,{type:'triangle',vol:.14,to:900}),
+  emote3:()=>{tone(300,0,.18,{type:'square',vol:.07,to:260});tone(300,.22,.25,{type:'square',vol:.07,to:240})},
+  emote4:()=>tone(520,0,.9,{type:'sawtooth',vol:.06,to:260,vib:14}),
+  emote5:()=>{noise(0,.5,.35,1200);tone(200,0,.5,{type:'sawtooth',vol:.05,to:700})},
+  emote6:()=>{for(let i=0;i<5;i++)noise(i*.11,.05,.6,1800)},
+  emote7:()=>tone(110,0,1.2,{vol:.2,to:90,vib:10}),
+  emote8:()=>{tone(523,0,.15,{type:'triangle',vol:.13});tone(784,.16,.35,{type:'triangle',vol:.13})}
+});
+/* eigen geluiden: zet mp3-bestanden in de map 'geluiden' van je GitHub-repository */
+const SOUNDFILES={card:'kaart',deal:'delen',bid:'bieden',trump:'troef',mine:'slag-gewonnen',other:'slag-ander',boing:'kapot',join:'speler-erbij',good:'bod-gehaald',bad:'bod-mis',win:'spel-gewonnen',over:'overgeboden',under:'ondergeboden',equal:'gelijk-geboden',emote1:'emote-1',emote2:'emote-2',emote3:'emote-3',emote4:'emote-4',emote5:'emote-5',emote6:'emote-6',emote7:'emote-7',emote8:'emote-8'};
+const CUSTOM={};
+if(location.protocol.startsWith('http'))for(const [k,f] of Object.entries(SOUNDFILES)){const url='geluiden/'+f+'.mp3';fetch(url,{method:'HEAD'}).then(r=>{if(r.ok)CUSTOM[k]=new Audio(url)}).catch(()=>{})}
+for(const k of Object.keys(SFX)){const synth=SFX[k];SFX[k]=(...a)=>{if(muted)return;const c=CUSTOM[k];if(c){try{const x=c.cloneNode();x.volume=.85;x.play().catch(()=>synth(...a))}catch(e){synth(...a)}}else synth(...a)}}
+
+/* ---------- emotes ---------- */
+const EMOTES=[['😂','Hahaha'],['😏','Te makkelijk'],['🤡','Clown!'],['😭','Nee hè!'],['🔥','On fire'],['👏','Netjes'],['😴','Schiet op…'],['🫡','Respect']];
+let lastEmote=0;
+function showEmote(p,i){
+  if(!S||!EMOTES[i])return;
+  const el=p===0?$('me'):document.querySelector(`.seat[data-seat="${p}"]`),tb=$('table');if(!el)return;
+  const r=el.getBoundingClientRect(),t=tb.getBoundingClientRect();
+  const d=document.createElement('div');d.className='emote';
+  d.style.left=(r.left-t.left+r.width/2)+'px';d.style.top=(r.top-t.top+(p===0?0:10))+'px';
+  d.innerHTML=`<b>${EMOTES[i][0]}</b><span>${p===0?'Jij':esc(S.names[p])}: ${esc(EMOTES[i][1])}</span>`;
+  tb.appendChild(d);setTimeout(()=>d.remove(),2700);
+  SFX['emote'+(i+1)]();
+}
+function emoteFrom(seat,i){showEmote(seat,i);if(net.role==='host')for(const id in conns)try{conns[id].open&&conns[id].send({t:'emote',s:seat,e:i})}catch(e){}}
+function sendEmote(i){
+  const now=Date.now();if(now-lastEmote<1200||!S)return;lastEmote=now;
+  if(net.role==='guest'){try{hconn&&hconn.open&&hconn.send({t:'emote',e:i})}catch(e){}}
+  else emoteFrom(0,i);
+}
 function sndLabel(){$('snd').textContent=muted?'Geluid: uit':'Geluid: aan'}
 $('snd').onclick=()=>{muted=!muted;try{localStorage.setItem('bb-mute',muted?'1':'0')}catch(e){}sndLabel();if(!muted)SFX.bid(2)};
 sndLabel();
@@ -378,14 +437,14 @@ function schedule(){
   if(net.role==='guest'){if(S.phase==='trickEnd')timer=setTimeout(sweep,d*1.5+300);return}
   const bot=S.human&&!S.human[S.turn];
   if(S.phase==='bid'&&S.turn!==0&&bot)timer=setTimeout(()=>placeBid(S.turn,aiBid(S.turn)),S.bidCount===0?d+500:d);
-  else if(S.phase==='play'&&S.turn!==0&&bot)timer=setTimeout(()=>playCard(S.turn,aiPlay(S.turn)),d);
+  else if(S.phase==='play'&&S.turn!==0&&bot)timer=setTimeout(()=>playCard(S.turn,aiPlay(S.turn)),!S.trick.length&&S.won.every(x=>x===0)?d+2200:d);
   else if(S.phase==='trickEnd')timer=setTimeout(()=>{sweep();timer=setTimeout(finishTrick,430)},d*1.5+300);
 }
 
 /* online via PeerJS */
 const PREFIX='boerenbridge-nl-';
 let peer=null,conns={},hconn=null;
-const net={role:null,code:'',name:'',me:null,guests:[],seen:{},act:0,hostRef:null,hostName:'',status:'',cfg:null};
+const net={voice:new Set(),vr:[],lastEm:{},k:0,role:null,code:'',name:'',me:null,guests:[],seen:{},act:0,hostRef:null,hostName:'',status:'',cfg:null};
 function needPeer(){if(window.Peer)return true;net.status='De verbindingsdienst kon niet laden. Controleer je internet en herlaad de pagina.';render();return false}
 function openTable(name,cfg){
   net.role='host';net.name=name;net.cfg=cfg;net.guests=[];net.seen={};net.status='Tafel openen…';render();
@@ -394,6 +453,7 @@ function openTable(name,cfg){
 function tryCode(){
   net.code=String(Math.floor(1000+Math.random()*9000));
   peer=new Peer(PREFIX+net.code);
+  peer.on('call',onCall);
   peer.on('open',id=>{net.me=id;net.status='';render()});
   peer.on('connection',c=>{
     c.on('open',()=>{conns[c.peer]=c;if(!S)sendLobby();else sendState(c.peer)});
@@ -413,6 +473,13 @@ function hostMsg(c,m){
   if(m.t==='hello'){
     if(!S){const nm=clean(m.name)||'Vriend';net.guests=net.guests.filter(g=>g.peer!==c.peer).concat({peer:c.peer,name:nm});SFX.join();sendLobby();render()}
     else sendState(c.peer);
+  }else if(m.t==='voice'){
+    if(m.on)net.voice.add(c.peer);else net.voice.delete(c.peer);
+    voiceChanged();
+  }else if(m.t==='emote'&&S){
+    const seat=S.seatOf[c.peer],now=Date.now();
+    if(seat==null||!Number.isInteger(m.e)||!EMOTES[m.e]||now-(net.lastEm[c.peer]||0)<1000)return;
+    net.lastEm[c.peer]=now;emoteFrom(seat,m.e);
   }else if(m.t==='act'&&S){
     const seat=S.seatOf[c.peer];
     if(seat==null||!S.human[seat]||!(m.n>(net.seen[c.peer]||0)))return;
@@ -422,19 +489,20 @@ function hostMsg(c,m){
   }
 }
 function hostLeft(id){
-  delete conns[id];
+  delete conns[id];if(net.voice.delete(id))voiceChanged();closeCall(id);
   if(!S){net.guests=net.guests.filter(g=>g.peer!==id);sendLobby();render();return}
   const seat=S.seatOf[id];
   if(seat!=null&&S.human[seat]){S.human[seat]=false;fx.flash={t:`${S.names[seat]} is weg, de computer speelt verder`,bad:true};render()}
 }
 function sendLobby(){
   const players=[net.name,...net.guests.map(g=>g.name)];
-  for(const id in conns)try{conns[id].open&&conns[id].send({t:'lobby',host:net.name,players})}catch(e){}
+  const vr=voiceRoster();
+  for(const id in conns)try{conns[id].open&&conns[id].send({t:'lobby',host:net.name,players,vr})}catch(e){}
 }
 function sendState(id){
   const c=conns[id];if(!c||!c.open||!S)return;
   const seat=S.seatOf[id]??-1;
-  try{c.send({t:'state',g:{...S,hands:S.hands.map((h,i)=>i===seat?h:h.map(()=>'X'))}})}catch(e){}
+  try{c.send({t:'state',vr:voiceRoster(),g:{...S,hands:S.hands.map((h,i)=>i===seat?h:h.map(()=>'X'))}})}catch(e){}
 }
 function startOnline(){
   const c=net.cfg,gs=net.guests.filter(g=>conns[g.peer]).slice(0,c.n-1);
@@ -450,6 +518,7 @@ function joinTable(name,code){
   if(!needPeer())return;
   try{peer&&peer.destroy()}catch(e){}
   peer=new Peer();
+  peer.on('call',onCall);
   const fail=msg=>{if(net.role==='guest'&&!net.hostRef){net.status=msg;render()}};
   clearTimeout(net.to);net.to=setTimeout(()=>fail(net.stage.includes('1 van 3')?'De spelserver reageert niet. Controleer je internet, zet eventueel wifi uit en probeer het via mobiele data.':'De tafel is gevonden, maar jullie apparaten krijgen geen verbinding met elkaar. Probeer het via mobiele data in plaats van wifi, of andersom.'),20000);
   peer.on('open',id=>{
@@ -467,12 +536,14 @@ function joinTable(name,code){
 }
 function guestMsg(m){
   if(!m||typeof m!=='object')return;
+  if(Array.isArray(m.vr))net.vr=m.vr.filter(v=>v&&typeof v.id==='string').map(v=>({id:v.id,name:clean(v.name)}));
+  if(m.t==='emote'){if(S&&Number.isInteger(m.s)&&Number.isInteger(m.e))showEmote((m.s-net.k+S.n)%S.n,m.e);return}
   if(m.t==='lobby'){if(!net.hostRef)SFX.join();net.hostRef={players:Array.isArray(m.players)?m.players:[]};net.hostName=clean(m.host)||'Host';net.status='';S=null;render()}
   else if(m.t==='state'&&m.g){
     const g=m.g,k=g.seatOf&&g.seatOf[net.me];
     if(!net.hostRef)net.hostRef={players:[]};
     if(k==null){net.status='Dit spel is al begonnen zonder jou. Vraag de host om een nieuw spel te starten.';S=null;render();return}
-    S=rotate(g,k);net.status='';render();
+    net.k=k;S=rotate(g,k);net.status='';render();
   }
 }
 function rotate(g,k){
@@ -481,13 +552,67 @@ function rotate(g,k){
     dealer:I(g.dealer),turn:I(g.turn),leader:I(g.leader),winner:I(g.winner),lastWinner:I(g.lastWinner),trick:T(g.trick)||[],lastTrick:T(g.lastTrick),
     history:(g.history||[]).map(h=>({cards:h.cards,bids:R(h.bids),won:R(h.won),pts:R(h.pts)}))};
 }
+/* ---------- voice chat ---------- */
+const V={on:false,stream:null,muted:false,calls:{},err:''};
+function voiceRoster(){return [...net.voice].map(id=>({id,name:id===net.me?net.name:(net.guests.find(g=>g.peer===id)||{}).name||(S&&S.seatOf&&S.seatOf[id]!=null?S.names[S.seatOf[id]]:'Speler')}))}
+function voiceIds(){return net.role==='host'?[...net.voice]:net.vr.map(v=>v.id)}
+function voiceHTML(){
+  const others=(net.role==='host'?voiceRoster():net.vr).filter(v=>v.id!==net.me).map(v=>v.name);
+  const who=others.length?`In gesprek: ${others.map(esc).join(', ')}`:(V.on?'Nog niemand anders in het gesprek':'');
+  if(V.err)return `<span class="vbar"><button class="vbtn" data-v="join">Opnieuw proberen</button><span>${esc(V.err)}</span></span>`;
+  if(!V.on)return `<span class="vbar"><button class="vbtn" data-v="join">Praat mee</button><span>${esc(who)}</span></span>`;
+  return `<span class="vbar"><button class="vbtn ${V.muted?'mut':'live'}" data-v="mute">${V.muted?'Microfoon uit':'Microfoon aan'}</button><button class="vbtn out" data-v="leave">Ophangen</button><span>${esc(who)}</span></span>`;
+}
+function voiceChanged(){if(net.role!=='host')return;if(S)broadcast();else sendLobby();render()}
+async function startVoice(){
+  V.err='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){V.err='Deze browser kan geen microfoon gebruiken.';render();return}
+  try{V.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){V.err='Geen toegang tot je microfoon. Sta de microfoon toe via het slotje naast het adres.';render();return}
+  V.on=true;V.muted=false;
+  const ids=voiceIds().filter(id=>id!==net.me);
+  if(net.role==='host'){net.voice.add(net.me);voiceChanged()}else{try{hconn.send({t:'voice',on:true})}catch(e){}}
+  for(const id of ids)callPeer(id);
+  render();
+}
+function stopVoice(silent){
+  for(const id in V.calls)closeCall(id);
+  if(V.stream)V.stream.getTracks().forEach(t=>t.stop());
+  V.stream=null;V.on=false;V.muted=false;
+  if(silent)return;
+  if(net.role==='host'){net.voice.delete(net.me);voiceChanged()}else{try{hconn&&hconn.send({t:'voice',on:false})}catch(e){}render()}
+}
+function callPeer(id){if(!peer||!V.stream||V.calls[id])return;try{hookCall(peer.call(id,V.stream))}catch(e){}}
+function onCall(c){
+  if(!V.on||!V.stream){try{c.close()}catch(e){}return}
+  if(V.calls[c.peer]){if(net.me<c.peer){try{c.close()}catch(e){}return}closeCall(c.peer)}
+  c.answer(V.stream);hookCall(c);
+}
+function hookCall(c){
+  if(!c)return;V.calls[c.peer]=c;
+  c.on('stream',st=>{let a=document.getElementById('au-'+c.peer);if(!a){a=document.createElement('audio');a.id='au-'+c.peer;a.autoplay=true;a.playsInline=true;document.body.appendChild(a)}a.srcObject=st;a.play().catch(()=>{})});
+  c.on('close',()=>{if(V.calls[c.peer]===c){delete V.calls[c.peer];const a=document.getElementById('au-'+c.peer);if(a)a.remove()}});
+  c.on('error',()=>{});
+}
+function closeCall(id){const c=V.calls[id];delete V.calls[id];try{c&&c.close()}catch(e){}const a=document.getElementById('au-'+id);if(a)a.remove()}
+document.addEventListener('click',e=>{
+  const v=e.target.closest('[data-v]');
+  if(v){ac();const k=v.dataset.v;if(k==='join')startVoice();else if(k==='leave')stopVoice();else if(k==='mute'&&V.stream){V.muted=!V.muted;V.stream.getAudioTracks().forEach(t=>t.enabled=!V.muted);render()}return}
+  const em=e.target.closest('[data-emo]');if(em)sendEmote(+em.dataset.emo);
+});
 function sendAct(a,v){if(!hconn||!hconn.open)return;net.act++;try{hconn.send({t:'act',n:net.act,a,v})}catch(e){}}
-function leaveOnline(){clearTimeout(net.to);const r=net.role;net.role=null;try{peer&&peer.destroy()}catch(e){}peer=null;conns={};hconn=null;Object.assign(net,{code:'',guests:[],seen:{},hostRef:null,status:''})}
+function leaveOnline(){clearTimeout(net.to);stopVoice(true);net.voice=new Set();net.vr=[];net.k=0;const r=net.role;net.role=null;try{peer&&peer.destroy()}catch(e){}peer=null;conns={};hconn=null;Object.assign(net,{code:'',guests:[],seen:{},hostRef:null,status:''})}
 
 /* ---------- effecten: vergelijkt oude en nieuwe stand ---------- */
 function effects(P,C,NM){
   if(!P||P.gid!==C.gid||P.round!==C.round){if(C.phase==='bid'){fx.dealt=true;SFX.deal(C.cards)}return}
   for(let p=0;p<C.n;p++)if(P.bids[p]===null&&C.bids[p]!==null){fx.bid=p;SFX.bid(C.bids[p])}
+  if(P.bidCount<C.n&&C.bidCount===C.n){
+    const sum=C.bids.reduce((x,y)=>x+y,0),d=sum-C.cards,sl=k=>k===1?'slag':'slagen';
+    fx.big=d===0?{c:'',b:'=',t:'Precies gelijk geboden'}:d>0?{c:'over',b:'+'+d,t:`${d} ${sl(d)} overgeboden`}:{c:'under',b:'−'+(-d),t:`${-d} ${sl(-d)} ondergeboden`};
+    fx.big.s=`${sum} geboden · ${C.cards} ${sl(C.cards)} te halen`;
+    setTimeout(()=>d===0?SFX.equal():d>0?SFX.over():SFX.under(),250);
+  }
   if(C.trick.length>P.trick.length){
     const t=C.trick[C.trick.length-1];fx.played=t.p;
     const trumpIn=C.trick.length>1&&C.trick[0].c[0]!=='H'&&t.c[0]==='H'&&!C.trick.slice(0,-1).some(x=>x.c[0]==='H');
@@ -496,7 +621,8 @@ function effects(P,C,NM){
   const sw=a=>a.reduce((x,y)=>x+y,0);
   if(sw(C.won)>sw(P.won)){
     const w=C.won.findIndex((x,i)=>x>P.won[i]);
-    if(C.won[w]===C.bids[w]+1){fx.flash={t:w===0?'Jij gaat kapot!':`${NM[w]} gaat kapot!`,bad:true};SFX.boing()}
+    if(C.won[w]===C.bids[w]+1){fx.flash={t:w===0?'Jij gaat kapot!':`${NM[w]} gaat kapot!`,bad:true};SFX.boing();
+      if(net.role!=='guest'&&C.human&&Math.random()<.6){const bots=C.human.map((h,i)=>!h&&i!==w?i:-1).filter(i=>i>=0);if(bots.length){const b=bots[Math.floor(Math.random()*bots.length)];setTimeout(()=>{if(S)emoteFrom(b,Math.random()<.5?0:2)},900)}}}
     else if(w===0)SFX.mine();else SFX.other();
   }
   const end=x=>x==='roundEnd'||x==='gameEnd';
@@ -553,10 +679,10 @@ function lobbyHTML(){
     return `<div class="box"><h2>Tafel open</h2>${net.status?`<p class="err">${esc(net.status)}</p>`:`<p>Laat je vrienden deze pagina openen, <b>Meedoen</b> kiezen en deze code invullen:</p><div class="code">${esc(net.code)}</div>
     <p><b>Aan tafel (${Math.min(list.length,c.n)} van ${c.n}):</b></p><ul class="plist">${list.slice(0,c.n).map(n=>`<li>${esc(n)}</li>`).join('')}${Array.from({length:Math.max(0,c.n-list.length)},()=>'<li class="bot">computerspeler</li>').join('')}</ul>
     ${net.guests.length?'':'<p class="hint2">Nog niemand binnen. Je kunt ook starten met alleen computerspelers.</p>'}
-    <button class="btn" id="go">Start spel</button>`}<button class="btn ghost2" id="cancel">Annuleren</button></div>`;
+    <div class="vbar">${voiceHTML()}</div><button class="btn" id="go">Start spel</button>`}<button class="btn ghost2" id="cancel">Annuleren</button></div>`;
   }
   const h=net.hostRef,pl=h&&Array.isArray(h.players)?h.players:[];
-  return `<div class="box"><h2>${h?'Aan tafel':'Meedoen'}</h2>${net.status?`<p class="err">${esc(net.status)}</p>`:h?`<p>Verbonden met de tafel van <b>${esc(net.hostName)}</b>. Wachten tot ${esc(net.hostName)} het spel start…</p><ul class="plist">${pl.map(n=>`<li>${esc(clean(n))}</li>`).join('')}</ul>`:`<p>${esc(net.stage||'Tafel zoeken…')}</p>`}${net.status&&!h?'<button class="btn" id="retry">Opnieuw proberen</button>':''}<button class="btn ghost2" id="cancel">Terug</button></div>`;
+  return `<div class="box"><h2>${h?'Aan tafel':'Meedoen'}</h2>${net.status?`<p class="err">${esc(net.status)}</p>`:h?`<p>Verbonden met de tafel van <b>${esc(net.hostName)}</b>. Wachten tot ${esc(net.hostName)} het spel start…</p><ul class="plist">${pl.map(n=>`<li>${esc(clean(n))}</li>`).join('')}</ul><div class="vbar">${voiceHTML()}</div>`:`<p>${esc(net.stage||'Tafel zoeken…')}</p>`}${net.status&&!h?'<button class="btn" id="retry">Opnieuw proberen</button>':''}<button class="btn ghost2" id="cancel">Terug</button></div>`;
 }
 function resultTable(h,NM){
   return `<table><thead><tr><th>Speler</th><th>Bod</th><th>Slagen</th><th>Punten</th></tr></thead><tbody>${NM.map((nm,i)=>`<tr><td>${esc(nm)}</td><td>${h.bids[i]}</td><td>${h.won[i]}</td><td class="${h.pts[i]>0?'pos':'neg'}"><b>${h.pts[i]>0?'+':''}${h.pts[i]}</b></td></tr>`).join('')}</tbody></table>`;
@@ -568,7 +694,7 @@ function render(){
   const ov=$('ov');
   if(!S){
     clearTimeout(timer);prevV=null;
-    ['order','meter','sT','sL','sR','msg','turned','trick','me','hand','bid','peek'].forEach(i=>$(i).innerHTML='');$('bid').style.display='none';$('peekbtn').hidden=true;
+    ['order','meter','sT','sL','sR','msg','turned','trick','me','hand','bid','peek','tools'].forEach(i=>$(i).innerHTML='');$('bid').style.display='none';$('peekbtn').hidden=true;
     $('score').innerHTML='';$('info').textContent=net.role?`Online · tafel ${net.code}`:'Harten is altijd troef';
     ov.className='show';
     if(net.role){ov.innerHTML=lobbyHTML();
@@ -592,10 +718,11 @@ function render(){
   const lastH=S.history[S.history.length-1]||{bids:S.bids,won:S.won,pts:S.bids.map(()=>0)};
   const short=c=>`<span class="${isR(c)?'r':''}">${RN[rk(c)]||rk(c)}${SYM[c[0]]}</span>`;
   const bidCls=p=>{const b=S.bids[p];if(b===null)return 'q';if(S.won[p]>b)return 'bad';if(over)return lastH.pts[p]>0?'ok':'bad';return S.won[p]===b?'ok':''};
-  const tag=p=>p!==0&&net.role&&S.human[p]?'<em class="hum">speler</em>':'';
+  const vids=voiceIds(),absSeat=p=>(p+(net.k||0))%S.n,pidOf=p=>{const a=absSeat(p);for(const id in (S.seatOf||{}))if(S.seatOf[id]===a)return id;return null};
+  const tag=p=>(p!==0&&net.role&&S.human[p]?'<em class="hum">speler</em>':'')+(net.role&&vids.includes(pidOf(p))?'<em class="mic" title="In de voice chat">mic</em>':'');
 
   const seat=p=>{const b=S.bids[p];
-    return `<div class="seat ${active&&S.turn===p?'on':''}"><span class="no" title="Volgorde">${num(p)}</span><span class="av" style="--c:${COL[p]}">${esc(NM[p][0]||'?')}</span><b>${esc(NM[p])}${S.dealer===p?'<em>deler</em>':''}${tag(p)}</b><div class="bidbox ${bidCls(p)}"><small>bod</small>${b===null?'?':b}</div><small class="${b!==null&&S.won[p]>b?'kap':''}">${b!==null&&S.won[p]>b?'Kapot! ':''}Slagen ${S.won[p]}${b!==null?' van '+b:''}</small><div class="backs">${'<span></span>'.repeat(Math.min(S.hands[p].length,8))}</div><small>${S.scores[p]} punten</small>${fx.bid===p&&b!==null?`<div class="bubble">${bubbleText(b)}</div>`:''}${over?`<div class="pop ${lastH.pts[p]>0?'':'neg'}">${lastH.pts[p]>0?'+':''}${lastH.pts[p]}</div>`:''}</div>`};
+    return `<div class="seat ${active&&S.turn===p?'on':''}" data-seat="${p}"><span class="no" title="Volgorde">${num(p)}</span><span class="av" style="--c:${COL[p]}">${esc(NM[p][0]||'?')}</span><b>${esc(NM[p])}${S.dealer===p?'<em>deler</em>':''}${tag(p)}</b><div class="bidbox ${bidCls(p)}"><small>bod</small>${b===null?'?':b}</div><small class="${b!==null&&S.won[p]>b?'kap':''}">${b!==null&&S.won[p]>b?'Kapot! ':''}Slagen ${S.won[p]}${b!==null?' van '+b:''}</small><div class="backs">${'<span></span>'.repeat(Math.min(S.hands[p].length,8))}</div><small>${S.scores[p]} punten</small>${fx.bid===p&&b!==null?`<div class="bubble">${bubbleText(b)}</div>`:''}${over?`<div class="pop ${lastH.pts[p]>0?'':'neg'}">${lastH.pts[p]>0?'+':''}${lastH.pts[p]}</div>`:''}</div>`};
   const side={l:'',t:'',r:''};for(let p=1;p<S.n;p++)side[pos(p)]+=seat(p);
   $('sL').innerHTML=side.l;$('sT').innerHTML=side.t;$('sR').innerHTML=side.r;
 
@@ -627,6 +754,7 @@ function render(){
   let top='';for(let p=2;p<S.n-1;p++)top+=cell(p);
   $('trick').innerHTML=`<div class="tt">${top}</div><div class="tl">${cell(1)}</div><div class="tc0"></div><div class="tr">${S.n>2?cell(S.n-1):''}</div><div class="tb">${cell(0)}</div>`;
 
+  if(fx.big){$('bigbox').innerHTML=`<div class="${fx.big.c}"><b>${fx.big.b}</b><span>${esc(fx.big.t)}</span><small>${esc(fx.big.s)}</small></div>`;fx.big=null}
   if(fx.flash){$('flash').innerHTML=`<div class="${fx.flash.bad?'bad':''}">${esc(fx.flash.t)}</div>`}
 
   const bid=$('bid');
@@ -644,6 +772,7 @@ function render(){
   const he=$('hand');he.className=(mine?'mine ':'')+(fx.dealt?'deal':'');
   he.innerHTML=hand.map((c,i)=>cardHTML(c,ok.includes(c)?'ok':'',`--r:${((i-mid)*f).toFixed(1)}deg;--y:${(((i-mid)*f)**2*.35).toFixed(1)}px;--d:${i}`)).join('');
   fitHand();
+  $('tools').innerHTML=`<div class="emo" aria-label="Emotes">${EMOTES.map((e,i)=>`<button data-emo="${i}" title="${e[1]}" aria-label="${e[1]}">${e[0]}</button>`).join('')}</div>${net.role?voiceHTML():''}`;
 
   $('peekbtn').hidden=!S.lastTrick||over;
   $('peek').className=peek&&S.lastTrick&&!over?'show':'';
