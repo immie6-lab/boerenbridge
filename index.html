@@ -300,10 +300,12 @@ Object.assign(SFX,{
   emote5:()=>{noise(0,.5,.35,1200);tone(200,0,.5,{type:'sawtooth',vol:.05,to:700})},
   emote6:()=>{for(let i=0;i<5;i++)noise(i*.11,.05,.6,1800)},
   emote7:()=>tone(110,0,1.2,{vol:.2,to:90,vib:10}),
-  emote8:()=>{tone(523,0,.15,{type:'triangle',vol:.13});tone(784,.16,.35,{type:'triangle',vol:.13})}
+  emote8:()=>{tone(523,0,.15,{type:'triangle',vol:.13});tone(784,.16,.35,{type:'triangle',vol:.13})},
+  /* iemand zit er twee rondes achter elkaar naast; zonder mp3 valt dit terug op het 'bod mis'-geluid */
+  streak:()=>SFX.bad()
 });
 /* eigen geluiden: zet mp3-bestanden in de map 'geluiden' van je GitHub-repository */
-const SOUNDFILES={card:'kaart',deal:'delen',bid:'bieden',trump:'troef',mine:'slag-gewonnen',other:'slag-ander',boing:'kapot',join:'speler-erbij',good:'bod-gehaald',bad:'bod-mis',win:'spel-gewonnen',over:'overgeboden',under:'ondergeboden',equal:'gelijk-geboden',emote1:'emote-1',emote2:'emote-2',emote3:'emote-3',emote4:'emote-4',emote5:'emote-5',emote6:'emote-6',emote7:'emote-7',emote8:'emote-8'};
+const SOUNDFILES={card:'kaart',deal:'delen',bid:'bieden',trump:'troef',mine:'slag-gewonnen',other:'slag-ander',boing:'kapot',join:'speler-erbij',good:'bod-gehaald',bad:'bod-mis',win:'spel-gewonnen',over:'overgeboden',under:'ondergeboden',equal:'gelijk-geboden',emote1:'emote-1',emote2:'emote-2',emote3:'emote-3',emote4:'emote-4',emote5:'emote-5',emote6:'emote-6',emote7:'emote-7',emote8:'emote-8',streak:'twee-keer-mis'};
 const CUSTOM={};
 if(location.protocol.startsWith('http'))for(const [k,f] of Object.entries(SOUNDFILES)){const url='geluiden/'+f+'.mp3';fetch(url,{method:'HEAD'}).then(r=>{if(r.ok)CUSTOM[k]=new Audio(url)}).catch(()=>{})}
 for(const k of Object.keys(SFX)){const synth=SFX[k];SFX[k]=(...a)=>{if(muted)return;const c=CUSTOM[k];if(c){try{const x=c.cloneNode();x.volume=.85;x.play().catch(()=>synth(...a))}catch(e){synth(...a)}}else synth(...a)}}
@@ -630,8 +632,12 @@ function effects(P,C,NM){
   }
   const end=x=>x==='roundEnd'||x==='gameEnd';
   if(end(C.phase)&&!end(P.phase)){
-    const last=C.history[C.history.length-1];
+    const H=C.history,last=H[H.length-1],prev=H[H.length-2];
+    /* spelers die deze ronde en de vorige ronde hun bod misten */
+    const streak=last&&prev?last.pts.map((x,i)=>x<0&&prev.pts[i]<0?i:-1).filter(i=>i>=0):[];
+    if(streak.length)fx.flash={t:`${streak.map(i=>NM[i]).join(' en ')} ${streak.length>1?'zitten':'zit'} er twee rondes achter elkaar naast!`,bad:true};
     setTimeout(()=>{
+      if(streak.length){SFX.streak();if(C.phase==='gameEnd'?C.scores[0]===Math.max(...C.scores):last.pts[0]>0)confetti();return}
       if(C.phase==='gameEnd'){const top=Math.max(...C.scores);if(C.scores[0]===top){SFX.win();confetti()}else SFX.bad()}
       else if(last&&last.pts[0]>0){SFX.good();confetti()}else SFX.bad();
     },500);
