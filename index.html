@@ -396,7 +396,7 @@ function tryCode(){
   peer=new Peer(PREFIX+net.code);
   peer.on('open',id=>{net.me=id;net.status='';render()});
   peer.on('connection',c=>{
-    c.on('open',()=>{conns[c.peer]=c});
+    c.on('open',()=>{conns[c.peer]=c;if(!S)sendLobby();else sendState(c.peer)});
     c.on('data',m=>hostMsg(c,m));
     c.on('close',()=>hostLeft(c.peer));
   });
@@ -446,18 +446,24 @@ function startOnline(){
 }
 function broadcast(){if(net.role==='host'&&S)for(const id in conns)sendState(id)}
 function joinTable(name,code){
-  net.role='guest';net.name=name;net.code=code;net.status='Tafel zoeken…';net.hostRef=null;render();
+  net.role='guest';net.name=name;net.code=code;net.status='';net.stage='Verbinden met de spelserver… (stap 1 van 3)';net.hostRef=null;render();
   if(!needPeer())return;
+  try{peer&&peer.destroy()}catch(e){}
   peer=new Peer();
+  const fail=msg=>{if(net.role==='guest'&&!net.hostRef){net.status=msg;render()}};
+  clearTimeout(net.to);net.to=setTimeout(()=>fail(net.stage.includes('1 van 3')?'De spelserver reageert niet. Controleer je internet, zet eventueel wifi uit en probeer het via mobiele data.':'De tafel is gevonden, maar jullie apparaten krijgen geen verbinding met elkaar. Probeer het via mobiele data in plaats van wifi, of andersom.'),20000);
   peer.on('open',id=>{
-    net.me=id;
+    net.me=id;net.stage='Tafel '+code+' zoeken… (stap 2 van 3)';render();
     hconn=peer.connect(PREFIX+code,{reliable:true});
-    hconn.on('open',()=>{hconn.send({t:'hello',name});net.status='';render()});
-    hconn.on('data',guestMsg);
+    const hi=()=>{try{hconn.send({t:'hello',name})}catch(e){}};
+    setTimeout(()=>{if(net.role==='guest'&&!net.hostRef&&!net.status){net.stage='Tafel gevonden, verbinding opzetten… (stap 3 van 3)';render()}},2500);
+    hconn.on('open',()=>{net.stage='Verbonden! Wachten op de tafel…';render();hi();setTimeout(()=>{if(!net.hostRef)hi()},2000)});
+    hconn.on('data',m=>{clearTimeout(net.to);guestMsg(m)});
+    hconn.on('error',()=>fail('De verbinding met de tafel mislukte. Probeer het opnieuw.'));
     hconn.on('close',()=>{if(net.role==='guest'){net.status='De host heeft de tafel verlaten.';net.hostRef=null;S=null;render()}});
   });
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  peer.on('error',e=>{net.status=e.type==='peer-unavailable'?`Geen tafel gevonden met code ${code}. Controleer de code en of de tafel open staat.`:'Verbindingsfout ('+e.type+'). Probeer het opnieuw.';S=null;render()});
+  peer.on('error',e=>{clearTimeout(net.to);net.status=e.type==='peer-unavailable'?`Geen tafel gevonden met code ${code}. Controleer de code en of de tafel nog open staat.`:'Verbindingsfout ('+e.type+'). Probeer het opnieuw.';S=null;render()});
 }
 function guestMsg(m){
   if(!m||typeof m!=='object')return;
@@ -476,7 +482,7 @@ function rotate(g,k){
     history:(g.history||[]).map(h=>({cards:h.cards,bids:R(h.bids),won:R(h.won),pts:R(h.pts)}))};
 }
 function sendAct(a,v){if(!hconn||!hconn.open)return;net.act++;try{hconn.send({t:'act',n:net.act,a,v})}catch(e){}}
-function leaveOnline(){const r=net.role;net.role=null;try{peer&&peer.destroy()}catch(e){}peer=null;conns={};hconn=null;Object.assign(net,{code:'',guests:[],seen:{},hostRef:null,status:''})}
+function leaveOnline(){clearTimeout(net.to);const r=net.role;net.role=null;try{peer&&peer.destroy()}catch(e){}peer=null;conns={};hconn=null;Object.assign(net,{code:'',guests:[],seen:{},hostRef:null,status:''})}
 
 /* ---------- effecten: vergelijkt oude en nieuwe stand ---------- */
 function effects(P,C,NM){
@@ -550,7 +556,7 @@ function lobbyHTML(){
     <button class="btn" id="go">Start spel</button>`}<button class="btn ghost2" id="cancel">Annuleren</button></div>`;
   }
   const h=net.hostRef,pl=h&&Array.isArray(h.players)?h.players:[];
-  return `<div class="box"><h2>${h?'Aan tafel':'Meedoen'}</h2>${net.status?`<p class="err">${esc(net.status)}</p>`:h?`<p>Verbonden met de tafel van <b>${esc(net.hostName)}</b>. Wachten tot ${esc(net.hostName)} het spel start…</p><ul class="plist">${pl.map(n=>`<li>${esc(clean(n))}</li>`).join('')}</ul>`:`<p>Tafel ${esc(net.code)} zoeken…</p>`}<button class="btn ghost2" id="cancel">Terug</button></div>`;
+  return `<div class="box"><h2>${h?'Aan tafel':'Meedoen'}</h2>${net.status?`<p class="err">${esc(net.status)}</p>`:h?`<p>Verbonden met de tafel van <b>${esc(net.hostName)}</b>. Wachten tot ${esc(net.hostName)} het spel start…</p><ul class="plist">${pl.map(n=>`<li>${esc(clean(n))}</li>`).join('')}</ul>`:`<p>${esc(net.stage||'Tafel zoeken…')}</p>`}${net.status&&!h?'<button class="btn" id="retry">Opnieuw proberen</button>':''}<button class="btn ghost2" id="cancel">Terug</button></div>`;
 }
 function resultTable(h,NM){
   return `<table><thead><tr><th>Speler</th><th>Bod</th><th>Slagen</th><th>Punten</th></tr></thead><tbody>${NM.map((nm,i)=>`<tr><td>${esc(nm)}</td><td>${h.bids[i]}</td><td>${h.won[i]}</td><td class="${h.pts[i]>0?'pos':'neg'}"><b>${h.pts[i]>0?'+':''}${h.pts[i]}</b></td></tr>`).join('')}</tbody></table>`;
@@ -567,6 +573,7 @@ function render(){
     ov.className='show';
     if(net.role){ov.innerHTML=lobbyHTML();
       if($('go'))$('go').onclick=startOnline;
+      if($('retry'))$('retry').onclick=()=>joinTable(net.name,net.code);
       $('cancel').onclick=()=>{leaveOnline();render()};
     }else{ov.innerHTML=setupHTML();bindSetup()}
     return;
