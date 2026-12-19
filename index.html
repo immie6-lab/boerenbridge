@@ -127,10 +127,14 @@ box-shadow:inset 0 0 0 2px #ffffff35,inset 0 0 0 10px #0f245c,inset 0 0 0 12px #
 .vbtn.live{background:var(--green);color:#fff}.vbtn.mut{background:var(--red);color:#fff}.vbtn.out{background:#ffffff26;color:#fff}
 .box .vbar{color:var(--soft);justify-content:flex-start;margin:4px 0 10px}.box .vbtn{background:var(--delft);color:#fff}.box .vbtn.out{background:var(--line);color:var(--ink)}
 .mic{display:inline-block;background:var(--green)!important;color:#fff!important}
-.emote{position:absolute;z-index:9;pointer-events:none;translate:-50% -100%;display:flex;flex-direction:column;align-items:center;animation:emote 2.6s forwards}
-.emote b{font-size:54px;line-height:1;filter:drop-shadow(0 6px 10px #0007)}
-.emote span{background:#fff;color:var(--navy);font-weight:800;font-size:14px;border-radius:12px;padding:3px 10px;white-space:nowrap;box-shadow:0 4px 12px #0006;margin-top:2px}
-@keyframes emote{0%{opacity:0;scale:.3;translate:-50% -60%}12%{opacity:1;scale:1.2;translate:-50% -100%}20%{scale:1;rotate:-6deg}30%{rotate:6deg}40%{rotate:0deg}80%{opacity:1}100%{opacity:0;translate:-50% -150%}}
+.emote{display:flex;align-items:center;gap:10px;background:#0a1a47ee;border:1px solid #ffffff30;border-left:4px solid var(--gold);border-radius:14px;padding:6px 12px 6px 8px;box-shadow:0 8px 20px #0007;animation:emote 3.4s forwards}
+.emote b{font-size:38px;line-height:1;flex:none;animation:wob .6s .15s}
+.emote span{display:flex;flex-direction:column;line-height:1.2;font-size:14px;font-weight:800;color:#fff}
+.emote span small{font-weight:600;color:#c6d4f7;font-size:12px}
+@keyframes emote{0%{opacity:0;translate:-120% 0}10%{opacity:1;translate:0 0}85%{opacity:1;translate:0 0}100%{opacity:0;translate:-30% 0}}
+@keyframes wob{0%,100%{rotate:0deg;scale:1}30%{rotate:-14deg;scale:1.25}60%{rotate:10deg}}
+#emofeed{position:fixed;left:12px;top:28vh;width:min(210px,46%);display:flex;flex-direction:column;gap:8px;z-index:9;pointer-events:none}
+@media(max-width:600px){#emofeed{left:6px;top:22vh}.emote b{font-size:30px}.emote span{font-size:13px}}
 #flash{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:6;pointer-events:none}
 #flash div{font:clamp(26px,5vw,44px)/1.05 'DM Serif Display',serif;background:var(--gold);color:#2a1d00;padding:10px 22px;border-radius:16px;box-shadow:0 10px 30px #0008;white-space:nowrap;animation:flash 1.5s forwards;rotate:-3deg}
 #flash div.bad{background:var(--red);color:#fff}
@@ -138,6 +142,7 @@ box-shadow:inset 0 0 0 2px #ffffff35,inset 0 0 0 10px #0f245c,inset 0 0 0 12px #
 </style>
   <div id="flash"></div>
   <div id="bigbox"></div>
+  <div id="emofeed" aria-live="polite"></div>
 <style>
 .card{width:var(--cw);height:calc(var(--cw)*1.42);flex:none;position:relative;border-radius:10px;border:1px solid #0c1c4826;background:linear-gradient(155deg,#fff 0%,#fbf8f1 70%,#f1ece0 100%);color:#15203f;box-shadow:0 2px 0 #0c1c4814,0 8px 16px -4px #06123899;padding:0;font-family:'DM Serif Display',serif;transition:translate .15s,box-shadow .15s}
 .card::after{content:'';position:absolute;inset:4px;border:1px solid #1f45a826;border-radius:7px;pointer-events:none}
@@ -308,12 +313,10 @@ const EMOTES=[['😂','Hahaha'],['😏','Te makkelijk'],['🤡','Clown!'],['😭
 let lastEmote=0;
 function showEmote(p,i){
   if(!S||!EMOTES[i])return;
-  const el=p===0?$('me'):document.querySelector(`.seat[data-seat="${p}"]`),tb=$('table');if(!el)return;
-  const r=el.getBoundingClientRect(),t=tb.getBoundingClientRect();
-  const d=document.createElement('div');d.className='emote';
-  d.style.left=(r.left-t.left+r.width/2)+'px';d.style.top=(r.top-t.top+(p===0?0:10))+'px';
-  d.innerHTML=`<b>${EMOTES[i][0]}</b><span>${p===0?'Jij':esc(S.names[p])}: ${esc(EMOTES[i][1])}</span>`;
-  tb.appendChild(d);setTimeout(()=>d.remove(),2700);
+  const f=$('emofeed'),d=document.createElement('div');d.className='emote';
+  d.innerHTML=`<b>${EMOTES[i][0]}</b><span>${p===0?'Jij':esc(S.names[p])}<small>${esc(EMOTES[i][1])}</small></span>`;
+  f.appendChild(d);while(f.children.length>4)f.firstElementChild.remove();
+  setTimeout(()=>d.remove(),3500);
   SFX['emote'+(i+1)]();
 }
 function emoteFrom(seat,i){showEmote(seat,i);if(net.role==='host')for(const id in conns)try{conns[id].open&&conns[id].send({t:'emote',s:seat,e:i})}catch(e){}}
