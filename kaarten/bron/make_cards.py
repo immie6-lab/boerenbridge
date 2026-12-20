@@ -1,14 +1,18 @@
-"""Turn the court cards as drawn (kaarten/bron/*.svg) into the files the game loads (kaarten/*.svg).
+"""Turn the cards as drawn (kaarten/bron/*.svg) into the files the game loads (kaarten/*.svg).
 
 Only needed when a drawing in bron/ changes. Needs Python with fontTools and DMSerifDisplay-Regular.ttf
 (https://github.com/google/fonts/tree/main/ofl/dmserifdisplay):
 
     python make_cards.py <path-to>/DMSerifDisplay-Regular.ttf
 
-What it changes compared to the drawing:
-- the picture frame is scaled to 80% around the centre, so the corner letter can be as large as on the number cards;
-- the corner letter becomes a path, so it looks the same on every device (an SVG in <img> cannot use the page's fonts);
-- the outer card rectangle is removed: paper, border and rounded corners come from the game, same as the number cards.
+The number cards in bron/ come from bron/maak_cijfers.py (run that first when the pip layout changes).
+
+For every card: the corner value becomes a path, so it looks the same on every device
+(an SVG in <img> cannot use the page's fonts).
+
+For the court cards (J, Q, K) also:
+- the picture frame is scaled to 80% around the centre, so the corner letter is as large as on the number cards;
+- the outer card rectangle is removed: paper, border and rounded corners come from the game.
 """
 import os
 import re
@@ -29,12 +33,17 @@ gs, cmap, upm = font.getGlyphSet(), font.getBestCmap(), font['head'].unitsPerEm
 num = lambda v: ('%.1f' % v).rstrip('0').rstrip('.')
 
 
-def glyph_path(ch, x, y, size):
-    """SVG path data for one letter, centred on x, baseline on y."""
-    name = cmap[ord(ch)]
+def glyph_path(text, x, y, size, fit=None):
+    """SVG path data for a corner value, centred on x, baseline on y. fit = total width to squeeze into (for '10')."""
+    names = [cmap[ord(ch)] for ch in text]
     s = size / upm
+    width = sum(gs[n].width for n in names) * s
+    kx = fit / width if fit else 1
     pen = SVGPathPen(gs, ntos=num)
-    gs[name].draw(TransformPen(pen, (s, 0, 0, -s, x - gs[name].width * s / 2, y)))
+    at = x - width * kx / 2
+    for n in names:
+        gs[n].draw(TransformPen(pen, (s * kx, 0, 0, -s, at, y)))
+        at += gs[n].width * s * kx
     return pen.getCommands()
 
 
@@ -68,5 +77,21 @@ for name in sorted(os.listdir(HERE)):
                   % (num(100 - 68 * SCALE), num(142 - 125 * SCALE), num(136 * SCALE), num(250 * SCALE), num(2 * SCALE)))
     s = TEXTRULE.sub(lambda m: '.t{%s}' % m.group(1), s)
     assert '<text' not in s and 'font-family' not in s and 'href="#pip"' not in s, name
+    open(os.path.join(DEST, name), 'w', encoding='utf-8', newline='\n').write(s)
+    print(name, len(s.encode('utf-8')), 'bytes')
+
+# number cards and aces are drawn in the game layout already: only the corner value becomes a path
+VALUE = re.compile(r'<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-size="([\d.]+)" font-family="[^"]*"'
+                   r'(?: textLength="([\d.]+)" lengthAdjust="spacingAndGlyphs")?>(10|[2-9A])</text>')
+for name in sorted(os.listdir(HERE)):
+    if not re.fullmatch(r'(10|[2-9A])_[HSDC]\.svg', name):
+        continue
+    s = open(os.path.join(HERE, name), encoding='utf-8').read().replace('\r\n', '\n')
+    assert len(VALUE.findall(s)) == 1 and len(TEXTRULE.findall(s)) == 1, name
+    assert VALUE.search(s).group(5) == name.split('_')[0], name
+    s = VALUE.sub(lambda m: '<path class="t" d="%s"/>' % glyph_path(m.group(5), float(m.group(1)), float(m.group(2)), float(m.group(3)),
+                                                                   float(m.group(4)) if m.group(4) else None), s)
+    s = TEXTRULE.sub(lambda m: '.t{%s}' % m.group(1), s)
+    assert '<text' not in s and 'font-family' not in s, name
     open(os.path.join(DEST, name), 'w', encoding='utf-8', newline='\n').write(s)
     print(name, len(s.encode('utf-8')), 'bytes')

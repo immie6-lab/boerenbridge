@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 284" width="200" height="284">
+<style>@media(max-width:60px){text{stroke:#d9233a;stroke-width:1}}</style>
+<style>.i{fill:#15203f}.g{fill:#e0a400}.r{fill:#d9233a}.b{fill:#1f45a8}.p{fill:#fbf8f1}.n{fill:none}.f{stroke-width:1}.x{stroke:none}.y{stroke:#e0a400}</style>
+<g id="c" fill="#d9233a"><text x="24" y="54.4" text-anchor="middle" font-size="52" font-family="DM Serif Display, Georgia, serif">A</text><path d="M17 42L28 54L17 66L6 54Z" transform="translate(24 78.8) scale(1.5) translate(-17 -54)"/></g><use href="#c" transform="rotate(180 100 142)"/>
+<g stroke="#15203f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<g id="jewel" transform="translate(0 2.6) scale(1 .92)">
+<g id="link">
+<path class="g" fill-rule="evenodd" d="M54 94L78 62L102 88L78 119ZM62 94L78 73L93 89L78 109Z"/>
+<path class="b" d="M53 109L68 88L81 104L55 132Z"/>
+<path class="p" d="M54 118L74 96L78 101L55 126Z"/>
+<path class="i" d="M58 103L69 89L71 94L60 108Z"/>
+<path class="g" d="M60 75L68 86L60 97L52 86Z"/>
+<path class="r" d="M60 80L64 86L60 92L56 86Z"/>
+<path class="i" d="M62 64L66 52L84 71L78 82Z"/>
+<path class="g x" d="M64 63L67 57L71 62L69 69ZM71 71L73 65L78 70L76 76Z"/>
+<path class="b" d="M75 48L90 55L89 67L77 60Z"/>
+<path class="n f" stroke="#fbf8f1" d="M80 54L86 58V61"/>
+<path class="g" d="M74 86L89 72L100 82L86 96Z"/>
+<path class="i x" d="M79 86L89 77L94 82L85 91Z"/>
+<path class="p x" d="M82 86L89 80L90 82L85 87Z"/>
+</g><use href="#link" transform="translate(200) scale(-1 1)"/>
+<path class="g" d="M100 33L110 48L100 62L90 48Z"/>
+<path class="r" d="M100 40L105 48L100 55L95 48Z"/>
+<path class="i" d="M100 52L122 70L100 93L78 70Z"/>
+<path class="g" d="M100 55L118 70L100 89L82 70Z"/>
+<path class="b" d="M100 60L112 70L100 84L88 70Z"/>
+<path class="p x" d="M100 61L98 69L89 70ZM100 83L102 71L111 70Z"/>
+<path class="n f" d="M89 70H111M100 61L96 70L100 83L104 70Z"/>
+<path class="g" d="M100 65L105 70L100 76L95 70Z"/>
+</g><use href="#jewel" transform="rotate(180 100 142)"/>
+<path class="r" stroke-width=".45" d="M17 42L28 54L17 66L6 54Z" transform="translate(100 142) scale(4.23) translate(-17 -54)"/>
+<path class="n y" d="M100 101L137.5 142L100 183L62.5 142Z"/>
+<path class="g x" d="M100 109L104 117L100 122L96 117ZM100 175L96 167L100 162L104 167ZM69 142L80 137L76 142L80 147ZM131 142L120 147L124 142L120 137Z"/>
+</g></svg>

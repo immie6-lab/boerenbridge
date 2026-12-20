@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 284" width="200" height="284">
+<style>@media(max-width:60px){.t{stroke:#d9233a;stroke-width:1}}</style>
+<g id="c" fill="#d9233a"><path class="t" d="M22.9 55.2Q19.8 55.2 17.5 54.6Q15.1 54.1 13.3 52.8L13.7 46.3H14.2L16.6 50.6Q17.6 52.4 19.1 53.3Q20.6 54.1 22.4 54.1Q28.4 54.1 28.4 45Q28.4 40.9 26.8 38.8Q25.2 36.7 22.1 36.7Q20.7 36.7 19.2 37.1Q17.8 37.4 16.6 38.1L15.7 37.5L16.8 21.4H35V27.4H17.9L17.1 36.4Q18.3 35.5 20.4 34.7Q22.4 33.9 24.6 33.9Q28 33.9 30.6 35.1Q33.3 36.3 34.7 38.6Q36.2 40.9 36.2 44.3Q36.2 47.8 34.5 50.2Q32.7 52.7 29.7 53.9Q26.7 55.2 22.9 55.2Z"/><path d="M17 65C14 60 6 55 6 49C6 42 14 41 17 47C20 41 28 42 28 49C28 55 20 60 17 65Z" transform="translate(24 78.8) scale(1.5) translate(-17 -54)"/></g><use href="#c" transform="rotate(180 100 142)"/>
+<defs><path id="p" fill="#d9233a" d="M17 65C14 60 6 55 6 49C6 42 14 41 17 47C20 41 28 42 28 49C28 55 20 60 17 65Z" transform="scale(1.5) translate(-17 -54)"/></defs>
+<use href="#p" transform="translate(69 52)"/><use href="#p" transform="translate(131 52)"/><use href="#p" transform="translate(69 232) rotate(180)"/><use href="#p" transform="translate(131 232) rotate(180)"/><use href="#p" transform="translate(100 142)"/>
+</svg>
