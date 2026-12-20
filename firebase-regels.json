@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "games": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists()",
+        ".validate": "newData.hasChildren(['t','spelers']) && newData.child('t').isNumber()"
+      }
+    },
+    "spelers": {
+      ".read": true,
+      "$key": {
+        ".write": "!data.exists()",
+        ".validate": "newData.hasChildren(['naam','pin']) && newData.child('naam').isString() && newData.child('naam').val().length <= 16 && newData.child('pin').isString() && newData.child('pin').val().length == 64"
+      }
+    }
+  }
+}
