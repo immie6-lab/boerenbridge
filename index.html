@@ -244,7 +244,10 @@ const PREFIX='kaarttafel-party-';
 const P={role:null,code:'',name:'',me:null,peer:null,conns:{},hconn:null,members:[],status:'',stage:'',lastEm:{},to:null};
 const V={on:false,stream:null,muted:false,calls:{},err:''};
 let lastEmote=0;
-function storedName(){try{return localStorage.getItem('bb-name')||''}catch(e){return ''}}
+/* met een profiel (ranglijst) is je naam bekend en hoef je hem niet meer in te vullen */
+function profName(){try{const p=JSON.parse(localStorage.getItem('kt-profiel')||'null');return p&&typeof p.naam==='string'?clean(p.naam):''}catch(e){return ''}}
+function storedName(){const pn=profName();if(pn)return pn;try{return localStorage.getItem('bb-name')||''}catch(e){return ''}}
+addEventListener('kt-profiel',()=>{if(!P.role)renderParty()});
 function needPeer(){if(window.Peer)return true;P.status='De verbindingsdienst kon niet laden. Controleer je internet en herlaad de pagina.';renderParty();return false}
 function startParty(name){
   P.role='host';P.name=name;P.status='Party starten…';P.members=[];renderParty();if(!needPeer())return;tryCode();
@@ -378,7 +381,7 @@ function renderParty(){
   $('qemo').classList.toggle('show',!!inP);
   if(!P.role){
     b.innerHTML=`<p>Praat met elkaar en stuur emotes, in elk spel. De party blijft doorlopen als jullie van spel wisselen.</p>
-    <label for="pnm">Jouw naam</label><input id="pnm" maxlength="16" value="${esc(storedName())}" placeholder="Bijvoorbeeld Sam" autocomplete="nickname">
+    ${profName()?`<p>Je doet mee als <b>${esc(profName())}</b>, je profiel uit de ranglijst.</p><input id="pnm" type="hidden" value="${esc(profName())}">`:`<label for="pnm">Jouw naam</label><input id="pnm" maxlength="16" value="${esc(storedName())}" placeholder="Bijvoorbeeld Sam" autocomplete="nickname">`}
     <button class="pbtn" id="pstart">Party starten</button>
     <div class="or">of doe mee met een vriend</div>
     <label for="pcd">Party-code</label><input id="pcd" inputmode="numeric" maxlength="4" placeholder="4 cijfers" autocomplete="off">
@@ -492,19 +495,20 @@ function render(){
   box.innerHTML=`<div><h2>Ranglijst</h2><p class="sub">Boerenbridge, online potjes met vrienden. Winst telt bij gelijke stand voor allebei.</p>${tbl}${hist?`<ul class="hist">${hist}</ul>`:''}<div class="prof">${pf}${err?`<span class="err">${esc(err)}</span>`:''}</div></div>`;
   box.hidden=false;
   const $=i=>document.getElementById(i),pin=()=>($('rk-pin')||{}).value||'';
-  if($('rk-out'))$('rk-out').onclick=()=>{localStorage.removeItem('kt-profiel');err='';render()};
+  const changed=()=>dispatchEvent(new Event('kt-profiel'));
+  if($('rk-out'))$('rk-out').onclick=()=>{localStorage.removeItem('kt-profiel');err='';render();changed()};
   if($('rk-new'))$('rk-new').onclick=()=>{mode='new';err='';render()};
   if($('rk-back'))$('rk-back').onclick=()=>{mode='';err='';render()};
   if($('rk-link'))$('rk-link').onclick=()=>{const k=$('rk-who').value,sp=spelers[k];
     if(!/^\d{4}$/.test(pin())){err='De pincode heeft 4 cijfers.';return render()}
     if(!sp||sp.pin!==khash(k+':'+pin())){err='Die pincode klopt niet.';return render()}
-    localStorage.setItem('kt-profiel',JSON.stringify({key:k,naam:sp.naam,pin:sp.pin}));try{localStorage.setItem('bb-name',sp.naam)}catch(e){}err='';render()};
+    localStorage.setItem('kt-profiel',JSON.stringify({key:k,naam:sp.naam,pin:sp.pin}));try{localStorage.setItem('bb-name',sp.naam)}catch(e){}err='';render();changed()};
   if($('rk-save'))$('rk-save').onclick=()=>{const nm=clean($('rk-nm').value),k=keyOf(nm);
     if(!nm||!k){err='Vul een naam in (letters of cijfers).';return render()}
     if(!/^\d{4}$/.test(pin())){err='Kies een pincode van 4 cijfers.';return render()}
     if(spelers[k]){err='Die naam bestaat al. Kies hem bij "Wie ben jij?".';return render()}
     const v={naam:nm,pin:khash(k+':'+pin())};
-    put('spelers/'+k,v).then(()=>{spelers[k]=v;localStorage.setItem('kt-profiel',JSON.stringify({key:k,...v}));try{localStorage.setItem('bb-name',nm)}catch(e){}mode='';err='';render()})
+    put('spelers/'+k,v).then(()=>{spelers[k]=v;localStorage.setItem('kt-profiel',JSON.stringify({key:k,...v}));try{localStorage.setItem('bb-name',nm)}catch(e){}mode='';err='';render();changed()})
       .catch(()=>{err='Aanmaken lukte niet. Bestaat de naam al, of is er geen internet?';render()})};
 }
 function load(){Promise.all([get('spelers'),get('games')]).then(([sp,gm])=>{spelers=sp||{};games=gm||{};render()}).catch(()=>{box.hidden=false;box.innerHTML='<div><h2>Ranglijst</h2><p class="sub">De ranglijst kon niet laden. Controleer je internet.</p></div>'})}
