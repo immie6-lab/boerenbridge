@@ -1,0 +1,32 @@
+# Kaarttafel
+
+Boerenbridge, Hartenjagen en Troeven, online met vrienden. Gewone bestanden, geen bouwstap: wat in deze map staat, is wat GitHub Pages toont.
+
+## Indeling
+
+| Bestand of map | Wat het is |
+|---|---|
+| `index.html` | Het menu: de drie spellen, de Party (praten en emotes) en de ranglijst. Een spel opent in een venster binnen deze pagina. |
+| `boerenbridge.html` | Boerenbridge. Werkt ook los geopend. |
+| `hartenjagen.html` | Hartenjagen. |
+| `troeven.html` | Troeven. |
+| `css/kaarttafel.css` | Gedeelde stijl. Nu de lettertypes; gedeelde kleuren en maten horen hier ook. |
+| `js/config.js` | Gedeelde instellingen, zoals de link naar de ranglijst-database. |
+| `fonts/` | DM Sans en DM Serif Display (SIL Open Font License, zie `fonts/OFL-*.txt`). |
+| `geluiden/` | Geluiden voor Boerenbridge. Zie `geluiden/LEESMIJ.md` voor de bestandsnamen. |
+| `firebase-regels.json` | De regels van de ranglijst-database (Firebase Realtime Database). |
+
+## Iets aanpassen
+
+- Pas het bestand van dat spel aan, niet `index.html`. De spellen zitten niet meer als gecodeerde tekst in `index.html`.
+- Upload geen oude versie van `index.html` waar de spellen nog in zitten: dan toont het menu weer de oude spellen.
+- Haal eerst de nieuwste versie op (`git pull`, of download het bestand van GitHub) voordat je iets uploadt.
+- Lettertype: `DM Serif Display` alleen voor koppen en kaarten, `DM Sans` voor al het andere, ook cijfers.
+
+## Lokaal bekijken
+
+```
+python -m http.server 8800
+```
+
+Open daarna http://127.0.0.1:8800/. Rechtstreeks het bestand openen (`file://`) werkt niet voor online spelen en geluiden.
