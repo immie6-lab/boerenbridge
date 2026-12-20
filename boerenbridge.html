@@ -165,9 +165,7 @@ box-shadow:inset 0 0 0 2px #ffffff35,inset 0 0 0 10px #0f245c,inset 0 0 0 12px #
 .ix.b{top:auto;left:auto;bottom:5px;right:6px;rotate:180deg}
 .mid{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.46);line-height:1}
 .ace .mid{font-size:calc(var(--cw)*.78)}
-.face .mid span{display:grid;place-items:center;width:52%;height:60%;border-radius:4px;background:#eef3fd;border:1.5px solid #1f45a8;color:#1f45a8;box-shadow:inset 0 0 0 2px #fff;overflow:hidden}
-.face .mid svg{width:100%;height:100%;display:block}
-.face.r .mid span{color:var(--red);background:#fdf1f3;border-color:var(--red)}
+.card.art img{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit;pointer-events:none;user-select:none}
 #hand{display:flex;justify-content:center;padding:16px 8px 6px;min-height:calc(var(--cw)*1.42 + 30px)}
 #hand .card{margin-left:var(--ov,6px);translate:0 var(--y);rotate:var(--r);transform-origin:50% 120%}
 #hand .card:first-child{margin-left:0}
@@ -326,13 +324,9 @@ aside .x{display:none}
 <script>
 {
 const SYM={H:'♥',S:'♠',D:'♦',C:'♣'},RN={11:'J',12:'Q',13:'K',14:'A'};
-/* hofkaarten als Delfts-blauw tegeltje: Boer met pet, Vrouw met diadeem, Heer met kroon */
-const BUST='<path d="M0 6a6 6 0 0 0 6-6M34 0a6 6 0 0 0 6 6M40 44a6 6 0 0 0-6 6M6 50a6 6 0 0 0-6-6" stroke-width="1.2" opacity=".55"/><path d="M5 50c0-9 7-14 15-14s15 5 15 14"/><path d="M17 33v3m6-3v3"/><circle cx="20" cy="24" r="8"/>';
-const FACE={
-  11:BUST+'<path d="M10 17h20"/><path d="M13 17c0-6 3-8 7-8s7 2 7 8" fill="currentColor" fill-opacity=".18"/><path d="M14 38l6 5 6-5"/><path d="M17 27c2 1.5 4 1.5 6 0"/>',
-  12:BUST+'<path d="M12 18c2-6 14-6 16 0"/><circle cx="20" cy="11" r="1.8" fill="currentColor"/><path d="M12 20c-3 6-2 11 1 14m15-14c3 6 2 11-1 14"/><path d="M15 39c3 3 7 3 10 0"/><path d="M17.5 27c1.5 1 3.5 1 5 0"/>',
-  13:BUST+'<path d="M11 16l2-9 4 5 3-7 3 7 4-5 2 9z" fill="currentColor" fill-opacity=".18"/><path d="M14 27c1 7 11 7 12 0"/><path d="M14 40h12"/>'};
-const faceSVG=r=>`<svg viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FACE[r]}</svg>`;
+/* hofkaarten: losse tekeningen in kaarten/ (zie kaarten/LEESMIJ.md); vooraf laden, zodat een hand nooit een lege kaart toont */
+const COURT=c=>`kaarten/${RN[+c.slice(1)]}_${c[0]}.svg`;
+for(const s of 'HSDC')for(const r of [11,12,13])new Image().src=COURT(s+r);
 const BOTS=['Anna','Bram','Sem','Lotte','Noor'],COL=['#e0a400','#e2557f','#23a08e','#ef7d2d','#8a6ee0','#3aa7e0'];
 const $=i=>document.getElementById(i);
 const GAMEKEY='bb',FRAMED=window.parent!==window;if(FRAMED)document.documentElement.classList.add('framed');
@@ -439,8 +433,9 @@ function confetti(){
 /* ---------- kaarten ---------- */
 function cardHTML(c,cls='',style=''){
   const r=rk(c),s=SYM[c[0]],lab=RN[r]||r,face=r>=11&&r<=13,ace=r===14;
-  const mid=face?`<span>${faceSVG(r)}</span>`:s;
-  return `<button class="card ${isR(c)?'r':''} ${face?'face':''} ${ace?'ace':''} ${cls}" data-c="${c}" style="${style}" aria-label="${lab} ${s}"><span class="ix">${lab}<i>${s}</i></span><span class="mid">${mid}</span><span class="ix b">${lab}<i>${s}</i></span></button>`;
+  if(face)return `<button class="card art ${isR(c)?'r':''} ${cls}" data-c="${c}" style="${style}" aria-label="${lab} ${s}"><img src="${COURT(c)}" alt="" draggable="false"></button>`;
+  const mid=s;
+  return `<button class="card ${isR(c)?'r':''} ${ace?'ace':''} ${cls}" data-c="${c}" style="${style}" aria-label="${lab} ${s}"><span class="ix">${lab}<i>${s}</i></span><span class="mid">${mid}</span><span class="ix b">${lab}<i>${s}</i></span></button>`;
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function sortHand(h){return h.sort((a,b)=>'HSCD'.indexOf(a[0])-'HSCD'.indexOf(b[0])||rk(b)-rk(a))}

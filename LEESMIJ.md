@@ -13,6 +13,7 @@ Boerenbridge, Hartenjagen en Troeven, online met vrienden. Gewone bestanden, gee
 | `css/kaarttafel.css` | Gedeelde stijl. Nu de lettertypes; gedeelde kleuren en maten horen hier ook. |
 | `js/config.js` | Gedeelde instellingen, zoals de link naar de ranglijst-database. |
 | `fonts/` | DM Sans en DM Serif Display (SIL Open Font License, zie `fonts/OFL-*.txt`). |
+| `kaarten/` | De hofkaarten van Boerenbridge als losse tekeningen (SVG). Zie `kaarten/LEESMIJ.md`. |
 | `geluiden/` | Geluiden voor Boerenbridge. Zie `geluiden/LEESMIJ.md` voor de bestandsnamen. |
 | `firebase-regels.json` | De regels van de ranglijst-database (Firebase Realtime Database). |
 
