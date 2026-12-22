@@ -11,9 +11,10 @@ Het spel kiest aan het eind van de ronde willekeurig één geluid. Online hoort 
 | Soort | Wanneer |
 |---|---|
 | `twee-keer-mis` | iemand mist 2 rondes achter elkaar zijn bod |
-| `verliesreeks` | iemand mist 3 of meer rondes achter elkaar (elke ronde opnieuw zolang de reeks loopt) |
+| `verliesreeks` | iemand mist 3 of meer rondes achter elkaar (elke ronde opnieuw zolang de reeks loopt). Het spel kiest dan uit `verliesreeks`- én `twee-keer-mis`-geluiden samen |
 | `winreeks` | iemand haalt 3 of meer rondes achter elkaar zijn bod |
 | `veel-punten` | iemand haalt 16 punten of meer in één ronde (een bod van 3 of meer gehaald) |
+| `afgepakt` | meteen als iemand een Q, K of A die de slag had toch overneemt, met een hogere kaart of een troef. Hooguit 1x per slag, los van de andere reeks-geluiden |
 
 Per ronde klinkt hooguit één reeks-geluid. Volgorde van belangrijkheid: verliesreeks, twee-keer-mis, winreeks, veel-punten.
 Geen bestand voor een soort? Dan klinkt het gewone geluid van gehaald of gemist.
