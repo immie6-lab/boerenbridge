@@ -6,6 +6,7 @@
 'use strict';
 if(window.KTE)return;
 const BASE=(document.currentScript&&document.currentScript.src)||location.href;
+const KTE_V='2'; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim().slice(0,n||24);
 const COUNTRIES=[['af','Afghanistan'],['al','Albanië'],['dz','Algerije'],['ao','Angola'],['ar','Argentinië'],['aw','Aruba'],['au','Australië'],['ba','Bosnië en Herzegovina'],['be','België'],['br','Brazilië'],['bg','Bulgarije'],['ca','Canada'],['cv','Kaapverdië'],['cn','China'],['co','Colombia'],['cw','Curaçao'],['hr','Kroatië'],['cz','Tsjechië'],['dk','Denemarken'],['de','Duitsland'],['eg','Egypte'],['er','Eritrea'],['et','Ethiopië'],['fi','Finland'],['fr','Frankrijk'],['gh','Ghana'],['gr','Griekenland'],['hu','Hongarije'],['in','India'],['id','Indonesië'],['iq','Irak'],['ir','Iran'],['ie','Ierland'],['it','Italië'],['jp','Japan'],['jo','Jordanië'],['xk','Kosovo'],['lb','Libanon'],['ly','Libië'],['ma','Marokko'],['mx','Mexico'],['nl','Nederland'],['ng','Nigeria'],['no','Noorwegen'],['at','Oostenrijk'],['pk','Pakistan'],['ps','Palestina'],['ph','Filipijnen'],['pl','Polen'],['pt','Portugal'],['qa','Qatar'],['ro','Roemenië'],['ru','Rusland'],['sa','Saoedi-Arabië'],['rs','Servië'],['so','Somalië'],['es','Spanje'],['sr','Suriname'],['sy','Syrië'],['th','Thailand'],['tn','Tunesië'],['tr','Turkije'],['gb','Verenigd Koninkrijk'],['ua','Oekraïne'],['ae','Verenigde Arabische Emiraten'],['us','Verenigde Staten'],['ve','Venezuela'],['vn','Vietnam'],['za','Zuid-Afrika'],['kr','Zuid-Korea'],['se','Zweden'],['ch','Zwitserland']].sort((a,b)=>a[1].localeCompare(b[1],'nl'));
@@ -135,7 +136,7 @@ function play(list,opt){
   const fallback=()=>{if(ended||fell)return;fell=true;root.__dead=true;clearTimeout(to);root.remove();inner=play2d(items,{...opt,onEnd:()=>{if(!ended){ended=true;opt.onEnd&&opt.onEnd()}}})};
   const ctx={esc,flagUrl,okAud,defaultWalkout,final:(it,cb)=>finalInto(root,it,cb)};
   const to=setTimeout(()=>{if(!inner)fallback()},10000);
-  import(new URL('entree3d.js',BASE).href).then(m=>{if(!m.supported())throw new Error('geen webgl');return m.play3d(root,items,{...opt,onEnd:end},ctx)})
+  import(new URL('entree3d.js?v='+KTE_V,BASE).href).then(m=>{if(!m.supported())throw new Error('geen webgl');return m.play3d(root,items,{...opt,onEnd:end},ctx)})
     .then(c=>{if(c&&!fell){inner=c;clearTimeout(to)}else if(!c)fallback()}).catch(()=>fallback());
   return {skip(){if(inner)inner.skip();else if(!fell){root.__dead=true;end()}},get done(){return ended}};
 }
