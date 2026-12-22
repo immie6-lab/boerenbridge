@@ -13,6 +13,7 @@ Boerenbridge, Hartenjagen en Troeven, online met vrienden. Gewone bestanden, gee
 | `css/kaarttafel.css` | Gedeelde stijl. Nu de lettertypes; gedeelde kleuren en maten horen hier ook. |
 | `js/config.js` | Gedeelde instellingen, zoals de link naar de ranglijst-database. |
 | `js/entree.js` | De entree van spelers (foto, vlag, bijnaam, muziekje). Spelers maken hem zelf via *Mijn entree* bij de ranglijst; Boerenbridge speelt hem af aan het begin van een spel. Opslag in de database onder `entree/`. |
+| `js/entree3d.js` | De 3D-arena voor de entree (Three.js): catwalk, ledscherm met vlag, spotlights, publiek, vonken en een dansende 3D-vechter met het eigen hoofd. Zonder WebGL valt de entree terug op de 2D-versie. |
 | `fonts/` | DM Sans en DM Serif Display (SIL Open Font License, zie `fonts/OFL-*.txt`). |
 | `kaarten/` | Alle 52 kaarten van Boerenbridge als losse tekeningen (SVG). Zie `kaarten/LEESMIJ.md`. |
 | `geluiden/` | Geluiden voor Boerenbridge. Zie `geluiden/LEESMIJ.md` voor de bestandsnamen. |

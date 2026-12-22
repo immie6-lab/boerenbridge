@@ -5,6 +5,7 @@
 (function(){
 'use strict';
 if(window.KTE)return;
+const BASE=(document.currentScript&&document.currentScript.src)||location.href;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim().slice(0,n||24);
 const COUNTRIES=[['af','Afghanistan'],['al','Albanië'],['dz','Algerije'],['ao','Angola'],['ar','Argentinië'],['aw','Aruba'],['au','Australië'],['ba','Bosnië en Herzegovina'],['be','België'],['br','Brazilië'],['bg','Bulgarije'],['ca','Canada'],['cv','Kaapverdië'],['cn','China'],['co','Colombia'],['cw','Curaçao'],['hr','Kroatië'],['cz','Tsjechië'],['dk','Denemarken'],['de','Duitsland'],['eg','Egypte'],['er','Eritrea'],['et','Ethiopië'],['fi','Finland'],['fr','Frankrijk'],['gh','Ghana'],['gr','Griekenland'],['hu','Hongarije'],['in','India'],['id','Indonesië'],['iq','Irak'],['ir','Iran'],['ie','Ierland'],['it','Italië'],['jp','Japan'],['jo','Jordanië'],['xk','Kosovo'],['lb','Libanon'],['ly','Libië'],['ma','Marokko'],['mx','Mexico'],['nl','Nederland'],['ng','Nigeria'],['no','Noorwegen'],['at','Oostenrijk'],['pk','Pakistan'],['ps','Palestina'],['ph','Filipijnen'],['pl','Polen'],['pt','Portugal'],['qa','Qatar'],['ro','Roemenië'],['ru','Rusland'],['sa','Saoedi-Arabië'],['rs','Servië'],['so','Somalië'],['es','Spanje'],['sr','Suriname'],['sy','Syrië'],['th','Thailand'],['tn','Tunesië'],['tr','Turkije'],['gb','Verenigd Koninkrijk'],['ua','Oekraïne'],['ae','Verenigde Arabische Emiraten'],['us','Verenigde Staten'],['ve','Venezuela'],['vn','Vietnam'],['za','Zuid-Afrika'],['kr','Zuid-Korea'],['se','Zweden'],['ch','Zwitserland']].sort((a,b)=>a[1].localeCompare(b[1],'nl'));
@@ -62,6 +63,7 @@ const css=`
 .kte-face span{width:clamp(64px,14vw,110px);aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--c) center/cover;display:grid;place-items:center;font:700 clamp(26px,6vw,44px) 'DM Serif Display',serif;box-shadow:0 8px 24px #000a;animation:kteBounce .5s infinite alternate}
 .kte-face:nth-child(2n) span{animation-delay:.25s}
 @media (prefers-reduced-motion:reduce){.kte *{animation:none!important}}
+.kte-load{font:700 18px 'DM Sans',sans-serif;color:#c6d4f7;animation:kteDrop2 .6s both}
 .kte-ed{position:fixed;inset:0;z-index:8000;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px;font-family:'DM Sans',system-ui,sans-serif}
 .kte-box{background:#1b2438;color:#eef2fb;border:1px solid #2c3854;border-radius:20px;width:min(560px,100%);max-height:100%;overflow:auto;padding:20px;box-shadow:0 30px 60px #000c}
 .kte-box h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:32px;margin:0 0 2px}
@@ -116,8 +118,28 @@ function defaultWalkout(muted){
   [[196,0,.3],[196,.42,.3],[262,.84,.6],[233,1.68,.3],[262,2.1,.3],[311,2.52,1.1]].forEach(([f,t,d])=>{horn(f,t0+t,d);horn(f*1.5,t0+t,d)});
 }
 
-/* ---------- entree afspelen ---------- */
+/* ---------- entree afspelen: 3D waar het kan, anders 2D ---------- */
+function finalInto(root,items,cb){
+  root.innerHTML=`<div class="kte-bg none"></div><div class="kte-beam l"></div><div class="kte-beam r"></div><div class="kte-vig"></div><div class="kte-flash"></div>
+  <div class="kte-final"><h2>Laat het spel beginnen!</h2><div class="kte-faces">${items.map(e=>`<div class="kte-face"><span style="--c:${esc(e.kleur||'#d9233a')};${okImg(e.foto)?`background-image:url('${e.foto}')`:''}">${okImg(e.foto)?'':esc((e.naam||'?')[0])}</span>${esc(e.naam)}</div>`).join('')}</div></div>`;
+  setTimeout(cb,2200);
+}
+function want3d(){try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 function play(list,opt){
+  opt=opt||{};
+  if(opt.flat||!want3d())return play2d(list,opt);
+  addCss();const items=(list||[]).filter(Boolean);
+  const root=document.createElement('div');root.className='kte';root.innerHTML='<div class="kte-load">De zaal gaat open…</div>';document.body.appendChild(root);
+  let inner=null,ended=false,fell=false;
+  const end=()=>{if(ended)return;ended=true;clearTimeout(to);root.remove();opt.onEnd&&opt.onEnd()};
+  const fallback=()=>{if(ended||fell)return;fell=true;root.__dead=true;clearTimeout(to);root.remove();inner=play2d(items,{...opt,onEnd:()=>{if(!ended){ended=true;opt.onEnd&&opt.onEnd()}}})};
+  const ctx={esc,flagUrl,okAud,defaultWalkout,final:(it,cb)=>finalInto(root,it,cb)};
+  const to=setTimeout(()=>{if(!inner)fallback()},10000);
+  import(new URL('entree3d.js',BASE).href).then(m=>{if(!m.supported())throw new Error('geen webgl');return m.play3d(root,items,{...opt,onEnd:end},ctx)})
+    .then(c=>{if(c&&!fell){inner=c;clearTimeout(to)}else if(!c)fallback()}).catch(()=>fallback());
+  return {skip(){if(inner)inner.skip();else if(!fell){root.__dead=true;end()}},get done(){return ended}};
+}
+function play2d(list,opt){
   opt=opt||{};addCss();
   const items=(list||[]).filter(Boolean);
   const root=document.createElement('div');root.className='kte';root.setAttribute('role','dialog');root.setAttribute('aria-label','Entree van de spelers');
