@@ -381,8 +381,9 @@ for(const k of Object.keys(SFX)){const synth=SFX[k];SFX[k]=(...a)=>{if(muted)ret
    Zet in 'geluiden' bijvoorbeeld verliesreeks-1.mp3, verliesreeks-2.mp3, ... (doornummeren zonder gaten).
    Soorten: twee-keer-mis, verliesreeks, winreeks, veel-punten. Geen bestand? Dan klinkt het gewone geluid.
    Bij een verliesreeks (3+ keer mis) kiest het spel uit verliesreeks- en twee-keer-mis-geluiden samen,
-   zodat vanaf 2 keer mis elke ronde een willekeurige meme klinkt. */
-const POOLS={'twee-keer-mis':[],verliesreeks:[],winreeks:[],'veel-punten':[]};
+   zodat vanaf 2 keer mis elke ronde een willekeurige meme klinkt.
+   afgepakt: klinkt meteen als iemand een Q, K of A die de slag had, toch overneemt (hogere kaart of troef). Hooguit 1x per slag. */
+const POOLS={'twee-keer-mis':[],verliesreeks:[],winreeks:[],'veel-punten':[],afgepakt:[]};
 if(location.protocol.startsWith('http'))for(const name in POOLS){
   const add=url=>fetch(url,{method:'HEAD'}).then(r=>{if(r.ok)POOLS[name].push(new Audio(url));return r.ok}).catch(()=>false);
   add('geluiden/'+name+'.mp3');
@@ -839,7 +840,17 @@ function effects(P,C,NM){
   if(C.trick.length>P.trick.length){
     const t=C.trick[C.trick.length-1];fx.played=t.p;
     const trumpIn=C.trick.length>1&&C.trick[0].c[0]!=='H'&&t.c[0]==='H'&&!C.trick.slice(0,-1).some(x=>x.c[0]==='H');
-    if(trumpIn){fx.flash={t:t.p===0?'Jij troeft!':`${NM[t.p]} troeft!`};SFX.trump()}else SFX.card();
+    /* afgepakt: de hoogste kaart tot nu toe is een Q, K of A en de nieuwe kaart neemt hem over; hooguit 1x per slag */
+    const topOf=(tr,n)=>{let w=tr[0];for(let i=1;i<n;i++)if(beats(tr[i].c,w.c))w=tr[i];return w};
+    const stealAt=(tr,k)=>{const w=topOf(tr,k);return rk(w.c)>=12&&beats(tr[k].c,w.c)?w:null};
+    const L=C.trick.length-1,victim=L>0?stealAt(C.trick,L):null;
+    let earlier=false;for(let k=1;k<L;k++)if(stealAt(C.trick,k)){earlier=true;break}
+    if(victim&&!earlier){
+      const kn=`${RN[rk(victim.c)]||rk(victim.c)}${SYM[victim.c[0]]}`;
+      fx.flash={t:t.p===0?`Jij pakt de ${kn} van ${NM[victim.p]} af!`:victim.p===0?`${NM[t.p]} pakt jouw ${kn} af!`:`${NM[t.p]} pakt de ${kn} van ${NM[victim.p]} af!`};
+      SFX.card();playPool('afgepakt',`${C.gid}-${C.round}-${C.won.reduce((x,y)=>x+y,0)}`,()=>SFX.trump());
+    }
+    else if(trumpIn){fx.flash={t:t.p===0?'Jij troeft!':`${NM[t.p]} troeft!`};SFX.trump()}else SFX.card();
   }
   const sw=a=>a.reduce((x,y)=>x+y,0);
   if(sw(C.won)>sw(P.won)){
