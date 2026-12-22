@@ -7,6 +7,7 @@
 <meta name="description" content="Een speelbaar Boerenbridge-kaartspel in Delfts blauwe stijl tegen computerspelers. Je biedt hoeveel slagen je haalt en speelt kaarten op een kobaltblauw tafelkleed met tegelpatroon, met animaties, geluiden, spreekwolkjes en confetti. Harten is altijd troef, met op-en-neer modus en een scorebord. Ook bekend als Oh Hell of boerenbridgen.">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" async></script>
 <script src="js/config.js"></script>
+<script src="js/entree.js"></script>
 <link rel="stylesheet" href="css/kaarttafel.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f5fc,#070f26);--ink:light-dark(#0d1b3e,#e8eefc);--soft:light-dark(#54617f,#9aa8c8);--panel:light-dark(#fff,#0e1838);--line:light-dark(#d8e0f1,#1f2d55);--delft:#1f45a8;--navy:#0c1c48;--red:#d9233a;--gold:#f2b632;--green:#18a058;--t2:#cdd8f4;--t3:#9fb0d8;
@@ -523,6 +524,7 @@ function aiPlay(p){
 const pos=p=>p===0?'b':p===1?'l':p===S.n-1?'r':'t';
 function schedule(){
   clearTimeout(timer);if(!S)return;
+  if(introActive&&net.role!=='guest')return;
   const d={snel:380,normaal:800,rustig:1300}[S.speed]||800;
   const sweep=()=>document.querySelectorAll('#trick .tc').forEach(e=>e.classList.add('sw-'+pos(S.winner)));
   if(net.role==='guest'){if(S.phase==='trickEnd')timer=setTimeout(sweep,d*1.5+300);return}
@@ -770,7 +772,7 @@ function guestMsg(m){
 }
 function rotate(g,k){
   const n=g.n,R=a=>a?a.map((_,i)=>a[(i+k)%n]):a,I=x=>x==null?x:(x-k+n)%n,T=t=>t?t.map(x=>({p:I(x.p),c:x.c})):t;
-  return {...g,names:R(g.names).map(clean),bids:R(g.bids),won:R(g.won),scores:R(g.scores),hands:R(g.hands),human:R(g.human),
+  return {...g,prof:R(g.prof),names:R(g.names).map(clean),bids:R(g.bids),won:R(g.won),scores:R(g.scores),hands:R(g.hands),human:R(g.human),
     dealer:I(g.dealer),turn:I(g.turn),leader:I(g.leader),winner:I(g.winner),lastWinner:I(g.lastWinner),trick:T(g.trick)||[],lastTrick:T(g.lastTrick),
     history:(g.history||[]).map(h=>({cards:h.cards,bids:R(h.bids),won:R(h.won),pts:R(h.pts)}))};
 }
@@ -828,8 +830,26 @@ function leaveOnline(){clearTimeout(net.to);keep.del('bb-host');keep.del('bb-gas
 addEventListener('pagehide',()=>{try{peer&&peer.destroy()}catch(e){}});
 
 /* ---------- effecten: vergelijkt oude en nieuwe stand ---------- */
+/* ---------- entree: spelers lopen de ring in aan het begin van een spel (zie js/entree.js) ---------- */
+let introActive=false,intro=null,introGid=null;
+function maybeIntro(C){
+  if(!window.KTE||introActive||introGid===C.gid||C.introDone||C.round!==0||C.bidCount)return;
+  introGid=C.gid;
+  const k=net.role==='guest'?(net.k||0):0,me=prof(),seats=[];
+  for(let a=0;a<C.n;a++){const p=(a-k+C.n)%C.n;if(!C.human||!C.human[p])continue;
+    const key=net.role?(Array.isArray(C.prof)?C.prof[p]:null):(p===0&&me?me.key:null);seats.push({p,key})}
+  if(!net.role&&!seats.some(x=>x.key))return;
+  introActive=true;
+  KTE.load(DB,seats.map(x=>x.key)).then(E=>{
+    const list=seats.map(x=>{const e=x.key&&E[x.key]||{};return {naam:!net.role&&x.p===0&&me?me.naam:C.names[x.p],bijnaam:e.bijnaam||'',vlag:e.vlag||'',foto:e.foto||null,lied:e.lied||null,kleur:COL[x.p]}});
+    if(!net.role&&!list.some(e=>e.foto||e.lied||e.vlag||e.bijnaam)){introActive=false;schedule();return}
+    const end=()=>{introActive=false;intro=null;if(S&&net.role!=='guest'){if(!S.introDone){S.introDone=true;render()}else schedule()}};
+    intro=KTE.play(list,{muted,skipText:net.role==='guest'?'Overslaan (alleen bij jou)':'Overslaan',onEnd:end});
+  });
+}
 function effects(P,C,NM){
-  if(!P||P.gid!==C.gid||P.round!==C.round){if(C.phase==='bid'){fx.dealt=true;SFX.deal(C.cards)}return}
+  if(C.introDone&&intro&&net.role==='guest'){const x=intro;intro=null;x.skip()}
+  if(!P||P.gid!==C.gid||P.round!==C.round){if(C.phase==='bid'){fx.dealt=true;SFX.deal(C.cards);maybeIntro(C)}return}
   for(let p=0;p<C.n;p++)if(P.bids[p]===null&&C.bids[p]!==null){fx.bid=p;SFX.bid(C.bids[p])}
   if(P.bidCount<C.n&&C.bidCount===C.n){
     const sum=C.bids.reduce((x,y)=>x+y,0),d=sum-C.cards,sl=k=>k===1?'slag':'slagen';

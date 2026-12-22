@@ -13,6 +13,13 @@
         ".write": "!data.exists()",
         ".validate": "newData.hasChildren(['naam','pin']) && newData.child('naam').isString() && newData.child('naam').val().length <= 16 && newData.child('pin').isString() && newData.child('pin').val().length == 64"
       }
+    },
+    "entree": {
+      ".read": true,
+      "$key": {
+        ".write": "newData.exists() && root.child('spelers').child($key).exists() && newData.child('pin').val() === root.child('spelers').child($key).child('pin').val()",
+        ".validate": "newData.hasChildren(['pin','t']) && newData.child('t').isNumber() && (!newData.child('foto').exists() || (newData.child('foto').isString() && newData.child('foto').val().length < 120000)) && (!newData.child('lied').exists() || (newData.child('lied').isString() && newData.child('lied').val().length < 260000)) && (!newData.child('vlag').exists() || (newData.child('vlag').isString() && newData.child('vlag').val().length <= 2)) && (!newData.child('bijnaam').exists() || (newData.child('bijnaam').isString() && newData.child('bijnaam').val().length <= 24))"
+      }
     }
   }
 }

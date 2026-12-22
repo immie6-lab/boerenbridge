@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#121a2b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121a2b'/%3E%3Crect x='17' y='10' width='30' height='44' rx='5' fill='%23fff'/%3E%3Ctext x='32' y='42' font-size='26' text-anchor='middle' fill='%23d9233a'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
 <script src="js/config.js"></script>
+<script src="js/entree.js"></script>
 <link rel="stylesheet" href="css/kaarttafel.css">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
@@ -482,7 +483,7 @@ function render(){
   const hist=list.slice(-5).reverse().map(g=>{const top=Math.max(...g.spelers.map(x=>+x.score||0)),d=new Date(g.t);
     return `<li>${d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'})} · ${g.spelers.map(x=>`${+x.score===top?'<b>':''}${esc(clean(x.naam))} ${+x.score||0}${+x.score===top?'</b>':''}`).join(', ')}</li>`}).join('');
   let pf;
-  if(me&&spelers[me.key])pf=`<span>Je speelt als <b>${esc(spelers[me.key].naam)}</b>. Online potjes met twee of meer profielen tellen mee.</span><button class="alt" id="rk-out">Ander profiel</button>`;
+  if(me&&spelers[me.key])pf=`<span>Je speelt als <b>${esc(spelers[me.key].naam)}</b>. Online potjes met twee of meer profielen tellen mee.</span><button id="rk-ent">Mijn entree</button><button class="alt" id="rk-out">Ander profiel</button>`;
   else if(mode==='new')pf=`<span>Nieuw profiel:</span><input id="rk-nm" maxlength="16" placeholder="Naam" autocomplete="nickname"><input id="rk-pin" inputmode="numeric" maxlength="4" placeholder="Pincode" autocomplete="off"><button id="rk-save">Aanmaken</button><button class="alt" id="rk-back">Terug</button>`;
   else{const opts=Object.entries(spelers).filter(([,v])=>v&&v.naam).sort((a,b)=>a[1].naam.localeCompare(b[1].naam));
     pf=`<span>Wie ben jij?</span>${opts.length?`<select id="rk-who">${opts.map(([k,v])=>`<option value="${esc(k)}">${esc(v.naam)}</option>`).join('')}</select><input id="rk-pin" inputmode="numeric" maxlength="4" placeholder="Pincode" autocomplete="off"><button id="rk-link">Dit ben ik</button>`:''}<button class="alt" id="rk-new">Nieuw profiel</button>`}
@@ -490,6 +491,7 @@ function render(){
   box.hidden=false;
   const $=i=>document.getElementById(i),pin=()=>($('rk-pin')||{}).value||'';
   const changed=()=>dispatchEvent(new Event('kt-profiel'));
+  if($('rk-ent'))$('rk-ent').onclick=()=>{if(window.KTE)KTE.editor(DB,me);else{err='De entree kon niet laden. Herlaad de pagina.';render()}};
   if($('rk-out'))$('rk-out').onclick=()=>{localStorage.removeItem('kt-profiel');err='';render();changed()};
   if($('rk-new'))$('rk-new').onclick=()=>{mode='new';err='';render()};
   if($('rk-back'))$('rk-back').onclick=()=>{mode='';err='';render()};
