@@ -158,14 +158,7 @@ box-shadow:inset 0 0 0 2px #ffffff35,inset 0 0 0 10px #0f245c,inset 0 0 0 12px #
   <div id="emofeed" aria-live="polite"></div>
 <style>
 .card{width:var(--cw);height:calc(var(--cw)*1.42);flex:none;position:relative;border-radius:10px;border:1px solid #0c1c4826;background:linear-gradient(155deg,#fff 0%,#fbf8f1 70%,#f1ece0 100%);color:#15203f;box-shadow:0 2px 0 #0c1c4814,0 8px 16px -4px #06123899;padding:0;font-family:'DM Serif Display',serif;transition:translate .15s,box-shadow .15s}
-.card::after{content:'';position:absolute;inset:4px;border:1px solid #1f45a826;border-radius:7px;pointer-events:none}
-.card.r{color:var(--red)}
-.ix{position:absolute;top:5px;left:6px;display:flex;flex-direction:column;align-items:center;line-height:.85;font-size:calc(var(--cw)*.28)}
-.ix i{font-style:normal;font-size:.78em;margin-top:2px}
-.ix.b{top:auto;left:auto;bottom:5px;right:6px;rotate:180deg}
-.mid{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.46);line-height:1}
-.ace .mid{font-size:calc(var(--cw)*.78)}
-.card.art img{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit;pointer-events:none;user-select:none}
+.card img{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit;pointer-events:none;user-select:none}
 #hand{display:flex;justify-content:center;padding:16px 8px 6px;min-height:calc(var(--cw)*1.42 + 30px)}
 #hand .card{margin-left:var(--ov,6px);translate:0 var(--y);rotate:var(--r);transform-origin:50% 120%}
 #hand .card:first-child{margin-left:0}
@@ -324,9 +317,9 @@ aside .x{display:none}
 <script>
 {
 const SYM={H:'♥',S:'♠',D:'♦',C:'♣'},RN={11:'J',12:'Q',13:'K',14:'A'};
-/* hofkaarten: losse tekeningen in kaarten/ (zie kaarten/LEESMIJ.md); vooraf laden, zodat een hand nooit een lege kaart toont */
-const COURT=c=>`kaarten/${RN[+c.slice(1)]}_${c[0]}.svg`;
-for(const s of 'HSDC')for(const r of [11,12,13])new Image().src=COURT(s+r);
+/* alle 52 kaarten zijn losse tekeningen in kaarten/ (zie kaarten/LEESMIJ.md); vooraf laden, zodat een hand nooit een lege kaart toont */
+const ART=c=>`kaarten/${RN[+c.slice(1)]||+c.slice(1)}_${c[0]}.svg`;
+for(const s of 'HSDC')for(let r=2;r<=14;r++)new Image().src=ART(s+r);
 const BOTS=['Anna','Bram','Sem','Lotte','Noor'],COL=['#e0a400','#e2557f','#23a08e','#ef7d2d','#8a6ee0','#3aa7e0'];
 const $=i=>document.getElementById(i);
 const GAMEKEY='bb',FRAMED=window.parent!==window;if(FRAMED)document.documentElement.classList.add('framed');
@@ -434,10 +427,8 @@ function confetti(){
 
 /* ---------- kaarten ---------- */
 function cardHTML(c,cls='',style=''){
-  const r=rk(c),s=SYM[c[0]],lab=RN[r]||r,face=r>=11&&r<=13,ace=r===14;
-  if(face)return `<button class="card art ${isR(c)?'r':''} ${cls}" data-c="${c}" style="${style}" aria-label="${lab} ${s}"><img src="${COURT(c)}" alt="" draggable="false"></button>`;
-  const mid=s;
-  return `<button class="card ${isR(c)?'r':''} ${ace?'ace':''} ${cls}" data-c="${c}" style="${style}" aria-label="${lab} ${s}"><span class="ix">${lab}<i>${s}</i></span><span class="mid">${mid}</span><span class="ix b">${lab}<i>${s}</i></span></button>`;
+  const r=rk(c),s=SYM[c[0]],lab=RN[r]||r;
+  return `<button class="card ${cls}" data-c="${c}" style="${style}" aria-label="${lab} ${s}"><img src="${ART(c)}" alt="" draggable="false"></button>`;
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function sortHand(h){return h.sort((a,b)=>'HSCD'.indexOf(a[0])-'HSCD'.indexOf(b[0])||rk(b)-rk(a))}

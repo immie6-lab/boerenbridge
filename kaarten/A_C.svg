@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 284" width="200" height="284">
+<style>@media(max-width:60px){.t{stroke:#15203f;stroke-width:1}}</style>
+<style>.i{fill:#15203f}.g{fill:#e0a400}.r{fill:#d9233a}.b{fill:#1f45a8}.p{fill:#fbf8f1}.n{fill:none}.f{stroke-width:1}.x{stroke:none}.y{stroke:#e0a400}</style>
+<g id="c" fill="#15203f"><path class="t" d="M7.5 54.4V53.9L8.8 53.4Q9.9 53 10.4 52.4Q11 51.8 11.4 50.7L22.1 20H26.5L37.1 50.9Q37.5 52.1 38 52.7Q38.5 53.3 39.6 53.7L40.2 53.9V54.4H27V53.9L27.8 53.6Q28.9 53.2 29.1 52.5Q29.4 51.7 29 50.7L26.6 43.2H15.1L12.6 50.5Q12.2 51.6 12.3 52.3Q12.5 53 13.5 53.4L14.7 53.9V54.4ZM15.4 42.1H26.3L21 26Z"/><path d="M17 42C11 42 10 49 14 52C6 48 2 61 11 62Q14 62 16 59L13 66H21L18 59Q20 62 23 62C32 61 28 48 20 52C24 49 23 42 17 42Z" transform="translate(24 78.8) scale(1.5) translate(-17 -54)"/></g><use href="#c" transform="rotate(180 100 142)"/>
+<g stroke="#15203f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<g id="bouquet" transform="translate(0 1) scale(1 .88)">
+<g id="sprig">
+<path class="g" d="M101 90Q61 85 57 122Q53 98 72 87Q64 88 55 82Q66 79 76 82Q87 80 98 83Z"/>
+<path class="g" d="M74 86Q78 69 60 58Q80 60 81 83ZM85 82Q74 73 78 59Q91 69 89 83Z"/>
+<path class="n f" d="M71 66Q78 72 77 82M82 68L86 78M65 84L76 85"/>
+<path class="b" d="M56 96Q48 88 53 73Q62 82 56 96Z"/>
+<path class="r" d="M66 103Q58 95 69 92Q68 83 77 91Q88 91 80 100Q84 108 74 105Q66 113 66 103Z"/>
+<circle class="g" cx="73" cy="98" r="4"/><circle class="p x" cx="73" cy="98" r="1.5"/>
+<path class="b" d="M61 125Q59 107 78 109Q76 123 61 125Z"/>
+<path class="n f" stroke="#fbf8f1" d="M65 120L73 113"/>
+<path class="g" d="M68 57Q59 55 58 45Q69 47 68 57Z"/>
+</g><use href="#sprig" transform="translate(200) scale(-1 1)"/>
+<path class="g" d="M91 82Q100 88 109 82L100 96Z"/>
+<path class="b" d="M90 55C76 36 101 29 104 48C117 32 130 50 114 59C134 60 125 82 109 73C117 93 92 94 94 75C80 91 67 72 84 64C65 60 76 41 90 55Z"/>
+<path class="n" stroke="#fbf8f1" d="M93 45L97 53M113 49L107 55M118 68L110 65M102 80L101 71M85 74L92 68M82 56L91 60"/>
+<circle class="g" cx="100" cy="62" r="11"/><circle class="r" cx="100" cy="62" r="6"/><circle class="p x" cx="99" cy="60" r="2"/>
+</g><use href="#bouquet" transform="rotate(180 100 142) translate(0 5) scale(1 .85)"/>
+<path class="i" stroke-width=".42" d="M17 42C11 42 10 49 14 52C6 48 2 61 11 62Q14 62 16 59L13 66H21L18 59Q20 62 23 62C32 61 28 48 20 52C24 49 23 42 17 42Z" transform="translate(100 142) scale(4.08) translate(-17 -54)"/>
+<path class="n y" d="M95 134C83 121 84 100 100 100C116 100 117 121 105 134C121 125 139 133 139 150C139 166 122 174 106 156M95 134C79 125 61 133 61 150C61 166 78 174 94 156M100 159L91 185H109Z"/>
+<path class="g x" d="M100 106L104 114L100 119L96 114ZM67 145Q64 160 79 161Q69 157 67 145ZM133 145Q136 160 121 161Q131 157 133 145Z"/>
+</g></svg>

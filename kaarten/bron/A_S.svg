@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 284" width="200" height="284">
+<style>@media(max-width:60px){text{stroke:#15203f;stroke-width:1}}</style>
+<style>.i{fill:#15203f}.g{fill:#e0a400}.r{fill:#d9233a}.b{fill:#1f45a8}.p{fill:#fbf8f1}.n{fill:none}.f{stroke-width:1}.x{stroke:none}.y{stroke:#e0a400}</style>
+<g id="c" fill="#15203f"><text x="24" y="54.4" text-anchor="middle" font-size="52" font-family="DM Serif Display, Georgia, serif">A</text><path d="M17 42C14 48 6 52 6 58C6 64 13 65 16 60L13 66H21L18 60C21 65 28 64 28 58C28 52 20 48 17 42Z" transform="translate(24 78.8) scale(1.5) translate(-17 -54)"/></g><use href="#c" transform="rotate(180 100 142)"/>
+<g stroke="#15203f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<g id="arms" transform="translate(0 3) scale(1 .87)">
+<g id="pennon">
+<path class="r" d="M93 88Q65 72 53 91L61 91L53 109Q68 95 89 97Z"/>
+<path class="b" d="M88 96Q64 90 55 121Q61 113 68 114L68 120L89 100Z"/>
+<path class="n f" d="M62 99Q72 89 84 93M72 87L78 89"/>
+<path class="n" stroke="#fbf8f1" d="M69 108L77 100L80 102"/>
+<path class="g" d="M88 85Q72 80 77 70Q82 80 92 79Z"/>
+</g><use href="#pennon" transform="translate(200) scale(-1 1)"/>
+<g id="sword" transform="translate(100 74) rotate(44)">
+<path class="p" d="M-6 28V-39L0-54L6-39V28Z"/>
+<path class="b" d="M0-44L5-37V21H0Z"/>
+<path class="n f" d="M-3-33V-19M-3-14V17"/>
+<path class="i" d="M-4 23H4V46H-4Z"/>
+<path class="n y" d="M-4 34L4 29M-4 39L4 34M-4 44L4 39"/>
+<path class="g" d="M-6 47L0 42L6 47L4 54H-4Z"/><path class="r f" d="M-3 48L0 45L3 48L0 52Z"/>
+<path class="g" d="M-18 17C-24 16-23 27-16 25L-6 29H6L16 25C23 27 24 16 18 17L15 20Q0 24-15 20Z"/>
+<circle class="r" cy="25" r="5"/><circle class="p x" cy="24" r="1.7"/>
+</g><use href="#sword" transform="translate(200) scale(-1 1)"/>
+<path class="i" d="M84 67L100 59L116 67V78Q115 88 100 96Q85 88 84 78Z"/>
+<path class="g" d="M87 69L100 63L113 69V78Q112 86 100 92Q88 86 87 78Z"/>
+<path class="r" d="M91 71L100 67L109 71L108 80L100 87L92 80Z"/>
+<path class="p x" d="M98 71H102V75H106V78H102V83H98V78H94V75H98Z"/>
+<path class="g" d="M94 51L100 36L106 51L100 60Z"/><path class="b f" d="M97 51L100 43L103 51L100 55Z"/>
+</g><use href="#arms" transform="rotate(180 100 142) translate(0 4) scale(1 .87)"/>
+<path class="i" stroke-width=".42" d="M17 42C14 48 6 52 6 58C6 64 13 65 16 60L13 66H21L18 60C21 65 28 64 28 58C28 52 20 48 17 42Z" transform="translate(100 142) scale(4.05) translate(-17 -54)"/>
+<path class="n y" d="M100 105C85 129 62 138 62 158C62 176 84 179 94 160M100 105C115 129 138 138 138 158C138 176 116 179 106 160M100 158L92 185H108Z"/>
+<path class="g x" d="M100 112L104 123L100 128L96 123ZM68 153Q66 167 80 168Q70 163 68 153ZM132 153Q134 167 120 168Q130 163 132 153Z"/>
+</g></svg>

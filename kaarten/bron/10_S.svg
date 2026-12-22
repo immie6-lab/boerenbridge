@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 284" width="200" height="284">
+<style>@media(max-width:60px){text{stroke:#15203f;stroke-width:1}}</style>
+<g id="c" fill="#15203f"><text x="24" y="54.4" text-anchor="middle" font-size="52" font-family="DM Serif Display, Georgia, serif" textLength="40" lengthAdjust="spacingAndGlyphs">10</text><path d="M17 42C14 48 6 52 6 58C6 64 13 65 16 60L13 66H21L18 60C21 65 28 64 28 58C28 52 20 48 17 42Z" transform="translate(24 78.8) scale(1.5) translate(-17 -54)"/></g><use href="#c" transform="rotate(180 100 142)"/>
+<defs><path id="p" fill="#15203f" d="M17 42C14 48 6 52 6 58C6 64 13 65 16 60L13 66H21L18 60C21 65 28 64 28 58C28 52 20 48 17 42Z" transform="scale(1.5) translate(-17 -54)"/></defs>
+<use href="#p" transform="translate(69 52)"/><use href="#p" transform="translate(131 52)"/><use href="#p" transform="translate(69 112)"/><use href="#p" transform="translate(131 112)"/><use href="#p" transform="translate(69 172) rotate(180)"/><use href="#p" transform="translate(131 172) rotate(180)"/><use href="#p" transform="translate(69 232) rotate(180)"/><use href="#p" transform="translate(131 232) rotate(180)"/><use href="#p" transform="translate(100 82)"/><use href="#p" transform="translate(100 202) rotate(180)"/>
+</svg>
