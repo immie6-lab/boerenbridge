@@ -6,7 +6,7 @@
 'use strict';
 if(window.KTE)return;
 const BASE=(document.currentScript&&document.currentScript.src)||location.href;
-const KTE_V='3'; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
+const KTE_V='4'; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim().slice(0,n||24);
 const COUNTRIES=[['af','Afghanistan'],['al','Albanië'],['dz','Algerije'],['ao','Angola'],['ar','Argentinië'],['aw','Aruba'],['au','Australië'],['ba','Bosnië en Herzegovina'],['be','België'],['br','Brazilië'],['bg','Bulgarije'],['ca','Canada'],['cv','Kaapverdië'],['cn','China'],['co','Colombia'],['cw','Curaçao'],['hr','Kroatië'],['cz','Tsjechië'],['dk','Denemarken'],['de','Duitsland'],['eg','Egypte'],['er','Eritrea'],['et','Ethiopië'],['fi','Finland'],['fr','Frankrijk'],['gh','Ghana'],['gr','Griekenland'],['hu','Hongarije'],['in','India'],['id','Indonesië'],['iq','Irak'],['ir','Iran'],['ie','Ierland'],['it','Italië'],['jp','Japan'],['jo','Jordanië'],['xk','Kosovo'],['lb','Libanon'],['ly','Libië'],['ma','Marokko'],['mx','Mexico'],['nl','Nederland'],['ng','Nigeria'],['no','Noorwegen'],['at','Oostenrijk'],['pk','Pakistan'],['ps','Palestina'],['ph','Filipijnen'],['pl','Polen'],['pt','Portugal'],['qa','Qatar'],['ro','Roemenië'],['ru','Rusland'],['sa','Saoedi-Arabië'],['rs','Servië'],['so','Somalië'],['es','Spanje'],['sr','Suriname'],['sy','Syrië'],['th','Thailand'],['tn','Tunesië'],['tr','Turkije'],['gb','Verenigd Koninkrijk'],['ua','Oekraïne'],['ae','Verenigde Arabische Emiraten'],['us','Verenigde Staten'],['ve','Venezuela'],['vn','Vietnam'],['za','Zuid-Afrika'],['kr','Zuid-Korea'],['se','Zweden'],['ch','Zwitserland']].sort((a,b)=>a[1].localeCompare(b[1],'nl'));
@@ -174,7 +174,7 @@ function play2d(list,opt){
       ${opt.canSkip===false?'':`<button class="kte-skip" type="button">${esc(opt.skipText||'Overslaan')}</button>`}`;
     const sk=root.querySelector('.kte-skip');if(sk)sk.onclick=()=>{opt.onSkip?opt.onSkip():finish()};
     let dur=4300;
-    if(!opt.muted&&okAud(e.lied)){try{audio=new Audio(e.lied);audio.volume=.9;audio.play().catch(()=>{});dur=7600}catch(x){defaultWalkout(opt.muted)}}
+    if(!opt.muted&&okAud(e.lied)){try{audio=new Audio(e.lied);audio.volume=.9;audio.play().catch(()=>{});dur=10000}catch(x){defaultWalkout(opt.muted)}}
     else defaultWalkout(opt.muted);
     timer=setTimeout(next,dur);
   }
@@ -223,7 +223,7 @@ function editor(DB,prof,onSaved){
         <label>Walk-out-muziekje (mp3)</label>
         <label class="kte-file">Muziek kiezen<input type="file" accept="audio/*" id="kte-ai"></label>
         <div class="kte-mini" id="kte-ainfo">Geen muziekje: dan klinkt er een standaard-entree.</div>
-        <div id="kte-astart" hidden><label for="kte-st">Begin op <b id="kte-stv">0</b> s (8 seconden)</label><input type="range" id="kte-st" min="0" max="0" step="0.5" value="0">
+        <div id="kte-astart" hidden><label for="kte-st">Begin op <b id="kte-stv">0</b> s (10 seconden)</label><input type="range" id="kte-st" min="0" max="0" step="0.5" value="0">
         <button class="kte-btn alt" type="button" id="kte-listen">Luister</button></div>
       </div>
     </div>
@@ -264,15 +264,15 @@ function editor(DB,prof,onSaved){
   $('#kte-nick').oninput=e=>{st.bijnaam=clean(e.target.value,24)};
   let prevAudio=null;
   $('#kte-ai').onchange=e=>{const f=e.target.files[0];if(!f)return;msg('Muziek laden…');
-    f.arrayBuffer().then(b=>ac().decodeAudioData(b)).then(buf=>{st.buf=buf;st.liedChanged=true;const mx=Math.max(0,Math.floor((buf.duration-8)*2)/2);
+    f.arrayBuffer().then(b=>ac().decodeAudioData(b)).then(buf=>{st.buf=buf;st.liedChanged=true;const mx=Math.max(0,Math.floor((buf.duration-10)*2)/2);
       $('#kte-st').max=mx;$('#kte-st').value=0;st.start=0;$('#kte-stv').textContent='0';$('#kte-astart').hidden=false;
-      $('#kte-ainfo').textContent=`${clean(f.name,40)} (${Math.round(buf.duration)} s). Kies waar je 8 seconden beginnen.`;msg('')})
+      $('#kte-ainfo').textContent=`${clean(f.name,40)} (${Math.round(buf.duration)} s). Kies waar je 10 seconden beginnen.`;msg('')})
       .catch(()=>msg('Dit bestand kon niet worden gelezen. Probeer een mp3.','err'))};
   $('#kte-st').oninput=e=>{st.start=+e.target.value;$('#kte-stv').textContent=st.start;st.liedChanged=true};
-  $('#kte-listen').onclick=()=>{if(!st.buf)return;try{prevAudio&&prevAudio.stop()}catch(x){}const a=ac(),s=a.createBufferSource(),g=a.createGain();s.buffer=st.buf;s.connect(g).connect(a.destination);g.gain.setValueAtTime(.9,a.currentTime+7.4);g.gain.linearRampToValueAtTime(0,a.currentTime+8);s.start(0,st.start,8);prevAudio=s};
+  $('#kte-listen').onclick=()=>{if(!st.buf)return;try{prevAudio&&prevAudio.stop()}catch(x){}const a=ac(),s=a.createBufferSource(),g=a.createGain();s.buffer=st.buf;s.connect(g).connect(a.destination);g.gain.setValueAtTime(.9,a.currentTime+9.4);g.gain.linearRampToValueAtTime(0,a.currentTime+10);s.start(0,st.start,10);prevAudio=s};
   function loadLame(){return window.lamejs?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
   async function encode(){
-    const SR=32000,len=Math.floor(SR*Math.min(8,st.buf.duration-st.start));
+    const SR=32000,len=Math.floor(SR*Math.min(10,st.buf.duration-st.start));
     const off=new OfflineAudioContext(1,len,SR),src=off.createBufferSource(),g=off.createGain();src.buffer=st.buf;src.connect(g).connect(off.destination);
     g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(1,.05);g.gain.setValueAtTime(1,len/SR-.6);g.gain.linearRampToValueAtTime(0,len/SR);src.start(0,st.start);
     const out=await off.startRendering(),f=out.getChannelData(0),pcm=new Int16Array(f.length);for(let i=0;i<f.length;i++)pcm[i]=Math.max(-32768,Math.min(32767,f[i]*32767));

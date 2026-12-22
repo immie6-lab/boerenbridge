@@ -228,7 +228,7 @@ export async function play3d(root,items,opt,ctx){
     const e=items[idx];fighter=makeFighter(new THREE.Color(e.kleur||'#d9233a'),heads[idx]);scene.add(fighter.root);
     scrM.map=screens[idx];scrM.needsUpdate=true;ringM.emissive.set(e.kleur||'#f2b632');beams[1].m.color.set(e.kleur||'#d9233a');
     showUI(e,idx);t0=performance.now();burstDone=false;
-    if(!opt.muted&&okAud(e.lied)){try{audio=new Audio(e.lied);audio.volume=.9;audio.play().catch(()=>{});dur=8600}catch(x){dur=7400;defaultWalkout(opt.muted)}}
+    if(!opt.muted&&okAud(e.lied)){try{audio=new Audio(e.lied);audio.volume=.9;audio.play().catch(()=>{});dur=10600}catch(x){dur=7400;defaultWalkout(opt.muted)}}
     else{dur=7400;defaultWalkout(opt.muted);setTimeout(()=>{if(!done&&fighter)defaultWalkout(opt.muted)},3300)}
     timer=setTimeout(next,dur);
   }
