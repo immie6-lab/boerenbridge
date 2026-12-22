@@ -6,7 +6,7 @@
 'use strict';
 if(window.KTE)return;
 const BASE=(document.currentScript&&document.currentScript.src)||location.href;
-const KTE_V='2'; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
+const KTE_V='3'; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim().slice(0,n||24);
 const COUNTRIES=[['af','Afghanistan'],['al','Albanië'],['dz','Algerije'],['ao','Angola'],['ar','Argentinië'],['aw','Aruba'],['au','Australië'],['ba','Bosnië en Herzegovina'],['be','België'],['br','Brazilië'],['bg','Bulgarije'],['ca','Canada'],['cv','Kaapverdië'],['cn','China'],['co','Colombia'],['cw','Curaçao'],['hr','Kroatië'],['cz','Tsjechië'],['dk','Denemarken'],['de','Duitsland'],['eg','Egypte'],['er','Eritrea'],['et','Ethiopië'],['fi','Finland'],['fr','Frankrijk'],['gh','Ghana'],['gr','Griekenland'],['hu','Hongarije'],['in','India'],['id','Indonesië'],['iq','Irak'],['ir','Iran'],['ie','Ierland'],['it','Italië'],['jp','Japan'],['jo','Jordanië'],['xk','Kosovo'],['lb','Libanon'],['ly','Libië'],['ma','Marokko'],['mx','Mexico'],['nl','Nederland'],['ng','Nigeria'],['no','Noorwegen'],['at','Oostenrijk'],['pk','Pakistan'],['ps','Palestina'],['ph','Filipijnen'],['pl','Polen'],['pt','Portugal'],['qa','Qatar'],['ro','Roemenië'],['ru','Rusland'],['sa','Saoedi-Arabië'],['rs','Servië'],['so','Somalië'],['es','Spanje'],['sr','Suriname'],['sy','Syrië'],['th','Thailand'],['tn','Tunesië'],['tr','Turkije'],['gb','Verenigd Koninkrijk'],['ua','Oekraïne'],['ae','Verenigde Arabische Emiraten'],['us','Verenigde Staten'],['ve','Venezuela'],['vn','Vietnam'],['za','Zuid-Afrika'],['kr','Zuid-Korea'],['se','Zweden'],['ch','Zwitserland']].sort((a,b)=>a[1].localeCompare(b[1],'nl'));
@@ -86,6 +86,14 @@ const css=`
 .kte-btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font:700 15px 'DM Sans',sans-serif;cursor:pointer;background:#f2b632;color:#2a1d00}
 .kte-btn.alt{background:#ffffff1a;color:#fff}.kte-btn.del{background:transparent;color:#ff9aa6;margin-left:auto}
 .kte-msg{margin-top:10px;font-size:14px;color:#a9b4cc;min-height:1.2em}.kte-msg.err{color:#ff9aa6;font-weight:700}.kte-msg.ok{color:#7ee2a8;font-weight:700}
+.kte-hair{display:flex;flex-wrap:wrap;gap:6px}
+.kte-hair button{border:1px solid #2c3854;background:#0f1626;color:#eef2fb;border-radius:999px;padding:7px 12px;min-height:38px;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
+.kte-hair button.on{background:#f2b632;color:#2a1d00;border-color:#f2b632}
+.kte-hc{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:#a9b4cc}
+.kte-hc input{width:44px;height:36px;border:0;background:none;padding:0}
+.kte-pv{display:flex;align-items:center;gap:14px;margin-top:10px}
+.kte-pv canvas{width:150px;height:150px;border-radius:16px;background:radial-gradient(#2a3a6e,#0f1626);flex:none}
+.kte-pv small{color:#a9b4cc;font-size:13px}
 .kte-mini{display:flex;align-items:center;gap:10px;font-size:13px;color:#a9b4cc;margin-top:6px}
 `;
 function addCss(){if(document.getElementById('kte-css'))return;const st=document.createElement('style');st.id='kte-css';st.textContent=css;document.head.appendChild(st)}
@@ -174,11 +182,31 @@ function play2d(list,opt){
   return {skip:finish,get done(){return done}};
 }
 
+/* ---------- kapsel raden uit de foto (een ruwe gok, de speler kan het aanpassen) ---------- */
+const HAIR=[['kort','Kort'],['fade','Fade'],['kuif','Kuif'],['krullen','Krullen'],['afro','Afro'],['halflang','Halflang'],['lang','Lang'],['staart','Staart'],['knot','Knot'],['dreads','Dreads'],['kaal','Kaal']];
+function guessHair(cv){
+  const N=cv.width,x=cv.getContext('2d'),d=x.getImageData(0,0,N,N).data,px=(a,b)=>{const i=((b|0)*N+(a|0))*4;return [d[i],d[i+1],d[i+2]]};
+  const mean=(x0,y0,x1,y1)=>{let r=0,g=0,b=0,n=0;for(let yy=y0*N;yy<y1*N;yy+=2)for(let xx=x0*N;xx<x1*N;xx+=2){const p=px(xx,yy);r+=p[0];g+=p[1];b+=p[2];n++}return [r/n,g/n,b/n]};
+  const skin=mean(.38,.55,.62,.68),hair=mean(.38,.04,.62,.13),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const frac=(x0,y0,x1,y1)=>{let h=0,n=0;for(let yy=y0*N;yy<y1*N;yy+=2)for(let xx=x0*N;xx<x1*N;xx+=2){const p=px(xx,yy);n++;if(dist(p,hair)<48&&dist(p,skin)>40)h++}return n?h/n:0};
+  const top=frac(.3,.03,.7,.16),sideHigh=(frac(.06,.3,.2,.55)+frac(.8,.3,.94,.55))/2,sideLow=(frac(.06,.6,.22,.9)+frac(.78,.6,.94,.9))/2,wide=(frac(.02,.05,.12,.3)+frac(.88,.05,.98,.3))/2;
+  let tex=0,tn=0;for(let yy=.04*N;yy<.16*N;yy+=3)for(let xx=.35*N;xx<.65*N;xx+=3){const a=px(xx,yy),b=px(xx+2,yy+2);tex+=dist(a,b);tn++}tex/=tn||1;
+  let k='kort';
+  if(dist(hair,skin)<35||top<.18)k='kaal';
+  else if(wide>.45&&top>.5)k='afro';
+  else if(sideLow>.4)k='lang';
+  else if(sideLow>.22||sideHigh>.5)k='halflang';
+  else if(tex>26&&top>.45)k='krullen';
+  else if(sideHigh<.12&&top>.35)k='fade';
+  const hex='#'+hair.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+  return {kapsel:k,kleur:hex};
+}
+
 /* ---------- entree maken (in het profiel) ---------- */
 function editor(DB,prof,onSaved){
   addCss();DB=String(DB||'').replace(/\/$/,'');
   if(!DB||!prof||!prof.key||!prof.pin){alert('Kies eerst je profiel.');return}
-  const st={foto:null,vlag:'',bijnaam:'',lied:null,img:null,zoom:1,ox:0,oy:0,buf:null,start:0,fotoChanged:false,liedChanged:false};
+  const st={foto:null,vlag:'',bijnaam:'',lied:null,img:null,zoom:1,ox:0,oy:0,buf:null,start:0,fotoChanged:false,liedChanged:false,kapsel:'kort',haarkleur:'',hcManual:false,kManual:false};
   const wrap=document.createElement('div');wrap.className='kte-ed';
   wrap.innerHTML=`<div class="kte-box" role="dialog" aria-label="Mijn entree">
     <h2>Mijn entree</h2><p>Zo kom je binnen aan het begin van een potje: dansend, met je vlag en je eigen muziek.</p>
@@ -199,6 +227,10 @@ function editor(DB,prof,onSaved){
         <button class="kte-btn alt" type="button" id="kte-listen">Luister</button></div>
       </div>
     </div>
+    <label>Kapsel <small id="kte-guess" style="font-weight:400;color:#a9b4cc"></small></label>
+    <div class="kte-hair" id="kte-hair">${HAIR.map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
+    <div class="kte-hc"><label for="kte-hcol" style="margin:0">Haarkleur</label><input type="color" id="kte-hcol" value="#2d2019"><button class="kte-btn alt" type="button" id="kte-hauto" style="min-height:36px;padding:6px 12px">Kleur uit foto</button></div>
+    <div class="kte-pv"><canvas id="kte-pvc" width="300" height="300"></canvas><small id="kte-pvt">Zo ziet je hoofd eruit in de arena. Het voorbeeld laadt…</small></div>
     <div class="kte-btns"><button class="kte-btn alt" type="button" id="kte-try">Voorbeeld</button><button class="kte-btn" type="button" id="kte-save">Opslaan</button><button class="kte-btn alt" type="button" id="kte-close">Sluiten</button><button class="kte-btn del" type="button" id="kte-del">Entree wissen</button></div>
     <div class="kte-msg" id="kte-msg">Laden…</div></div>`;
   document.body.appendChild(wrap);
@@ -210,13 +242,23 @@ function editor(DB,prof,onSaved){
       st.ox=Math.min(0,Math.max(320-w,st.ox));st.oy=Math.min(0,Math.max(320-h,st.oy));cx.drawImage(st.img,st.ox,st.oy,w,h);$('#kte-crop .ph').hidden=true}
     else $('#kte-crop .ph').hidden=false;
   }
-  function setImg(src,center){const im=new Image();im.onload=()=>{st.img=im;if(center){const s=Math.max(320/im.width,320/im.height)*st.zoom;st.ox=(320-im.width*s)/2;st.oy=(320-im.height*s)/2}draw()};im.src=src}
-  $('#kte-fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{st.zoom=1;$('#kte-zoom').value=1;st.fotoChanged=true;setImg(r.result,true)};r.readAsDataURL(f)};
-  $('#kte-zoom').oninput=e=>{if(!st.img)return;const old=st.zoom,nz=+e.target.value;st.ox=160-(160-st.ox)*nz/old;st.oy=160-(160-st.oy)*nz/old;st.zoom=nz;st.fotoChanged=true;draw()};
+  function setImg(src,center,isNew){const im=new Image();im.onload=()=>{st.img=im;if(center){const s=Math.max(320/im.width,320/im.height)*st.zoom;st.ox=(320-im.width*s)/2;st.oy=(320-im.height*s)/2}draw();if(isNew)autoGuess();refresh()};im.src=src}
+  const setHair=k=>{st.kapsel=k;wrap.querySelectorAll('#kte-hair button').forEach(b=>b.classList.toggle('on',b.dataset.k===k))};
+  function autoGuess(){const g=guessHair(cv);if(!st.kManual)setHair(g.kapsel);if(!st.hcManual){st.haarkleur=g.kleur;$('#kte-hcol').value=g.kleur}
+    $('#kte-guess').textContent=`(gok uit je foto: ${(HAIR.find(h=>h[0]===g.kapsel)||[0,'Kort'])[1]}; klik om aan te passen)`}
+  let pv=null,pvT=null;
+  function refresh(){clearTimeout(pvT);pvT=setTimeout(()=>{if(pv)pv.set({foto:fotoNow(),kapsel:st.kapsel,haarkleur:st.haarkleur,kleur:'#d9233a',naam:prof.naam})},250)}
+  $('#kte-fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{st.zoom=1;$('#kte-zoom').value=1;st.fotoChanged=true;setImg(r.result,true,true)};r.readAsDataURL(f)};
+  $('#kte-zoom').oninput=e=>{if(!st.img)return;const old=st.zoom,nz=+e.target.value;st.ox=160-(160-st.ox)*nz/old;st.oy=160-(160-st.oy)*nz/old;st.zoom=nz;st.fotoChanged=true;draw();refresh()};
   let drag=null;const crop=$('#kte-crop');
   crop.onpointerdown=e=>{if(!st.img)return;drag={x:e.clientX,y:e.clientY,ox:st.ox,oy:st.oy};crop.setPointerCapture(e.pointerId)};
   crop.onpointermove=e=>{if(!drag)return;const k=320/crop.clientWidth;st.ox=drag.ox+(e.clientX-drag.x)*k;st.oy=drag.oy+(e.clientY-drag.y)*k;st.fotoChanged=true;draw()};
-  crop.onpointerup=crop.onpointercancel=()=>{drag=null};
+  crop.onpointerup=crop.onpointercancel=()=>{if(drag){drag=null;refresh()}};
+  wrap.querySelector('#kte-hair').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;st.kManual=true;setHair(b.dataset.k);refresh()};
+  $('#kte-hcol').oninput=e=>{st.hcManual=true;st.haarkleur=e.target.value;refresh()};
+  $('#kte-hauto').onclick=()=>{st.hcManual=false;if(st.img){st.haarkleur=guessHair(cv).kleur;$('#kte-hcol').value=st.haarkleur}refresh()};
+  setHair(st.kapsel);
+  import(new URL('entree3d.js?v='+KTE_V,BASE).href).then(m=>{if(!m.supported()||!wrap.isConnected)throw 0;pv=m.preview($('#kte-pvc'));$('#kte-pvt').textContent='Zo ziet je hoofd eruit in de arena. Klik een kapsel of kies een kleur.';refresh()}).catch(()=>{$('#kte-pv')&&0;$('#kte-pvc').hidden=true;$('#kte-pvt').textContent='Het 3D-voorbeeld werkt niet in deze browser; de keuze wordt wel opgeslagen.'});
   const fotoNow=()=>st.img&&st.fotoChanged?cv.toDataURL('image/jpeg',.82):st.foto;
   $('#kte-land').onchange=e=>{st.vlag=e.target.value;const im=$('#kte-flag');im.hidden=!st.vlag;if(st.vlag)im.src=flagUrl(st.vlag,80)};
   $('#kte-nick').oninput=e=>{st.bijnaam=clean(e.target.value,24)};
@@ -239,15 +281,15 @@ function editor(DB,prof,onSaved){
   }
   async function liedNow(){if(st.buf&&st.liedChanged){st.lied=await encode();st.liedChanged=false}return st.lied}
   $('#kte-try').onclick=async()=>{try{msg('Voorbeeld klaarmaken…');const lied=await liedNow();msg('');
-    play([{naam:prof.naam,bijnaam:st.bijnaam,vlag:st.vlag,foto:fotoNow(),lied,kleur:'#d9233a'}],{single:true,skipText:'Sluiten'})}catch(x){msg('Het muziekje kon niet worden omgezet. Controleer je internet.','err')}};
-  $('#kte-close').onclick=()=>{try{prevAudio&&prevAudio.stop()}catch(x){}wrap.remove()};
+    play([{naam:prof.naam,bijnaam:st.bijnaam,vlag:st.vlag,foto:fotoNow(),lied,kleur:'#d9233a',kapsel:st.kapsel,haarkleur:st.haarkleur}],{single:true,skipText:'Sluiten'})}catch(x){msg('Het muziekje kon niet worden omgezet. Controleer je internet.','err')}};
+  $('#kte-close').onclick=()=>{try{prevAudio&&prevAudio.stop()}catch(x){}if(pv)pv.dispose();wrap.remove()};
   async function save(data,label){
     const r=await fetch(DB+'/entree/'+prof.key+'.json',{method:'PUT',body:JSON.stringify(data)});
     if(!r.ok){if(r.status===401||r.status===403)throw 'rules';throw 'net'}
     cache[prof.key]={at:Date.now(),v:data};msg(label,'ok');onSaved&&onSaved(data);
   }
   $('#kte-save').onclick=async()=>{const b=$('#kte-save');b.disabled=true;msg('Opslaan…');
-    try{const lied=await liedNow(),foto=fotoNow();const data={pin:prof.pin,t:Date.now(),vlag:st.vlag||'',bijnaam:st.bijnaam||''};
+    try{const lied=await liedNow(),foto=fotoNow();const data={pin:prof.pin,t:Date.now(),vlag:st.vlag||'',bijnaam:st.bijnaam||'',kapsel:HAIR.some(h=>h[0]===st.kapsel)?st.kapsel:'kort'};if(/^#[0-9a-f]{6}$/i.test(st.haarkleur||''))data.haarkleur=st.haarkleur;
       if(okImg(foto))data.foto=foto;if(okAud(lied))data.lied=lied;
       if((data.lied||'').length>=260000){msg('Het muziekje is te groot. Kies een kortere of zachtere mp3.','err');b.disabled=false;return}
       await save(data,'Opgeslagen! Je entree is klaar.');st.foto=data.foto||null;st.fotoChanged=false}
@@ -259,6 +301,8 @@ function editor(DB,prof,onSaved){
   draw();
   delete cache[prof.key];
   load(DB,[prof.key]).then(r=>{const v=r[prof.key];msg('');if(!v)return;
+    if(typeof v.kapsel==='string'&&HAIR.some(h=>h[0]===v.kapsel)){st.kManual=true;setHair(v.kapsel)}
+    if(typeof v.haarkleur==='string'&&/^#[0-9a-f]{6}$/i.test(v.haarkleur)){st.hcManual=true;st.haarkleur=v.haarkleur;$('#kte-hcol').value=v.haarkleur}
     if(okImg(v.foto)){st.foto=v.foto;setImg(v.foto,true)}
     if(v.vlag&&/^[a-z]{2}$/.test(v.vlag)){st.vlag=v.vlag;$('#kte-land').value=v.vlag;$('#kte-flag').hidden=false;$('#kte-flag').src=flagUrl(v.vlag,80)}
     if(v.bijnaam){st.bijnaam=clean(v.bijnaam,24);$('#kte-nick').value=st.bijnaam}
