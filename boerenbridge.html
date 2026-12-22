@@ -386,7 +386,9 @@ if(location.protocol.startsWith('http'))for(const [k,f] of Object.entries(SOUNDF
 for(const k of Object.keys(SFX)){const synth=SFX[k];SFX[k]=(...a)=>{if(muted)return;const c=CUSTOM[k];if(c){try{const x=c.cloneNode();x.volume=.85;x.play().catch(()=>synth(...a))}catch(e){synth(...a)}}else synth(...a)}}
 /* reeks-geluiden: per soort een lijst waaruit het spel willekeurig kiest.
    Zet in 'geluiden' bijvoorbeeld verliesreeks-1.mp3, verliesreeks-2.mp3, ... (doornummeren zonder gaten).
-   Soorten: twee-keer-mis, verliesreeks, winreeks, veel-punten. Geen bestand? Dan klinkt het gewone geluid. */
+   Soorten: twee-keer-mis, verliesreeks, winreeks, veel-punten. Geen bestand? Dan klinkt het gewone geluid.
+   Bij een verliesreeks (3+ keer mis) kiest het spel uit verliesreeks- en twee-keer-mis-geluiden samen,
+   zodat vanaf 2 keer mis elke ronde een willekeurige meme klinkt. */
 const POOLS={'twee-keer-mis':[],verliesreeks:[],winreeks:[],'veel-punten':[]};
 if(location.protocol.startsWith('http'))for(const name in POOLS){
   const add=url=>fetch(url,{method:'HEAD'}).then(r=>{if(r.ok)POOLS[name].push(new Audio(url));return r.ok}).catch(()=>false);
@@ -395,7 +397,7 @@ if(location.protocol.startsWith('http'))for(const name in POOLS){
 }
 /* seed = zelfde ronde -> online hoort iedereen hetzelfde geluid */
 function playPool(name,seed,fallback){
-  if(muted)return;const L=POOLS[name];if(!L||!L.length){fallback();return}
+  if(muted)return;const L=name==='verliesreeks'?POOLS.verliesreeks.concat(POOLS['twee-keer-mis']):POOLS[name];if(!L||!L.length){fallback();return}
   let h=0;for(const ch of String(seed))h=(h*31+ch.charCodeAt(0))|0;
   try{const x=L[Math.abs(h)%L.length].cloneNode();x.volume=.85;x.play().catch(fallback)}catch(e){fallback()}
 }
