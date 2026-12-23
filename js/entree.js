@@ -6,7 +6,9 @@
 'use strict';
 if(window.KTE)return;
 const BASE=(document.currentScript&&document.currentScript.src)||location.href;
-const KTE_V='5'; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
+const KTE_V='6';
+/* dansjes (zelfde sleutels als in entree3d.js) */
+const DANSEN=[['shimmy','Hiphop-shimmy'],['dak','Raise the roof'],['moonwalk','Moonwalk'],['kip','Kippendans'],['slang','Slangendans'],['golf','Golfje'],['tut','Tutting'],['winkelkar','Winkelkarretje'],['ymca','YMCA']]; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim().slice(0,n||24);
 const COUNTRIES=[['af','Afghanistan'],['al','Albanië'],['dz','Algerije'],['ao','Angola'],['ar','Argentinië'],['aw','Aruba'],['au','Australië'],['ba','Bosnië en Herzegovina'],['be','België'],['br','Brazilië'],['bg','Bulgarije'],['ca','Canada'],['cv','Kaapverdië'],['cn','China'],['co','Colombia'],['cw','Curaçao'],['hr','Kroatië'],['cz','Tsjechië'],['dk','Denemarken'],['de','Duitsland'],['eg','Egypte'],['er','Eritrea'],['et','Ethiopië'],['fi','Finland'],['fr','Frankrijk'],['gh','Ghana'],['gr','Griekenland'],['hu','Hongarije'],['in','India'],['id','Indonesië'],['iq','Irak'],['ir','Iran'],['ie','Ierland'],['it','Italië'],['jp','Japan'],['jo','Jordanië'],['xk','Kosovo'],['lb','Libanon'],['ly','Libië'],['ma','Marokko'],['mx','Mexico'],['nl','Nederland'],['ng','Nigeria'],['no','Noorwegen'],['at','Oostenrijk'],['pk','Pakistan'],['ps','Palestina'],['ph','Filipijnen'],['pl','Polen'],['pt','Portugal'],['qa','Qatar'],['ro','Roemenië'],['ru','Rusland'],['sa','Saoedi-Arabië'],['rs','Servië'],['so','Somalië'],['es','Spanje'],['sr','Suriname'],['sy','Syrië'],['th','Thailand'],['tn','Tunesië'],['tr','Turkije'],['gb','Verenigd Koninkrijk'],['ua','Oekraïne'],['ae','Verenigde Arabische Emiraten'],['us','Verenigde Staten'],['ve','Venezuela'],['vn','Vietnam'],['za','Zuid-Afrika'],['kr','Zuid-Korea'],['se','Zweden'],['ch','Zwitserland']].sort((a,b)=>a[1].localeCompare(b[1],'nl'));
@@ -206,7 +208,7 @@ function guessHair(cv){
 function editor(DB,prof,onSaved){
   addCss();DB=String(DB||'').replace(/\/$/,'');
   if(!DB||!prof||!prof.key||!prof.pin){alert('Kies eerst je profiel.');return}
-  const st={foto:null,vlag:'',bijnaam:'',lied:null,img:null,zoom:1,ox:0,oy:0,buf:null,start:0,fotoChanged:false,liedChanged:false,kapsel:'kort',haarkleur:'',hcManual:false,kManual:false};
+  const st={foto:null,vlag:'',bijnaam:'',lied:null,img:null,zoom:1,ox:0,oy:0,buf:null,start:0,fotoChanged:false,liedChanged:false,kapsel:'kort',haarkleur:'',dans:'',hcManual:false,kManual:false};
   const wrap=document.createElement('div');wrap.className='kte-ed';
   wrap.innerHTML=`<div class="kte-box" role="dialog" aria-label="Mijn entree">
     <h2>Mijn entree</h2><p>Zo kom je binnen aan het begin van een potje: dansend, met je vlag en je eigen muziek.</p>
@@ -230,6 +232,7 @@ function editor(DB,prof,onSaved){
     <label>Kapsel <small id="kte-guess" style="font-weight:400;color:#a9b4cc"></small></label>
     <div class="kte-hair" id="kte-hair">${HAIR.map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
     <div class="kte-hc"><label for="kte-hcol" style="margin:0">Haarkleur</label><input type="color" id="kte-hcol" value="#2d2019"><button class="kte-btn alt" type="button" id="kte-hauto" style="min-height:36px;padding:6px 12px">Kleur uit foto</button></div>
+    <div class="kte-hc"><label for="kte-dans" style="margin:0">Dansje</label><select id="kte-dans" style="flex:1"><option value="">Verrassing (steeds een andere)</option>${DANSEN.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
     <div class="kte-pv"><canvas id="kte-pvc" width="300" height="300"></canvas><small id="kte-pvt">Zo ziet je hoofd eruit in de arena. Het voorbeeld laadt…</small></div>
     <div class="kte-btns"><button class="kte-btn alt" type="button" id="kte-try">Voorbeeld</button><button class="kte-btn" type="button" id="kte-save">Opslaan</button><button class="kte-btn alt" type="button" id="kte-close">Sluiten</button><button class="kte-btn del" type="button" id="kte-del">Entree wissen</button></div>
     <div class="kte-msg" id="kte-msg">Laden…</div></div>`;
@@ -258,6 +261,7 @@ function editor(DB,prof,onSaved){
   $('#kte-hcol').oninput=e=>{st.hcManual=true;st.haarkleur=e.target.value;refresh()};
   $('#kte-hauto').onclick=()=>{st.hcManual=false;if(st.img){st.haarkleur=guessHair(cv).kleur;$('#kte-hcol').value=st.haarkleur}refresh()};
   setHair(st.kapsel);
+  $('#kte-dans').onchange=e=>{st.dans=e.target.value};
   import(new URL('entree3d.js?v='+KTE_V,BASE).href).then(m=>{if(!m.supported()||!wrap.isConnected)throw 0;pv=m.preview($('#kte-pvc'));$('#kte-pvt').textContent='Zo ziet je hoofd eruit in de arena. Klik een kapsel of kies een kleur.';refresh()}).catch(()=>{$('#kte-pv')&&0;$('#kte-pvc').hidden=true;$('#kte-pvt').textContent='Het 3D-voorbeeld werkt niet in deze browser; de keuze wordt wel opgeslagen.'});
   const fotoNow=()=>st.img&&st.fotoChanged?cv.toDataURL('image/jpeg',.82):st.foto;
   $('#kte-land').onchange=e=>{st.vlag=e.target.value;const im=$('#kte-flag');im.hidden=!st.vlag;if(st.vlag)im.src=flagUrl(st.vlag,80)};
@@ -281,7 +285,7 @@ function editor(DB,prof,onSaved){
   }
   async function liedNow(){if(st.buf&&st.liedChanged){st.lied=await encode();st.liedChanged=false}return st.lied}
   $('#kte-try').onclick=async()=>{try{msg('Voorbeeld klaarmaken…');const lied=await liedNow();msg('');
-    play([{naam:prof.naam,bijnaam:st.bijnaam,vlag:st.vlag,foto:fotoNow(),lied,kleur:'#d9233a',kapsel:st.kapsel,haarkleur:st.haarkleur}],{single:true,skipText:'Sluiten'})}catch(x){msg('Het muziekje kon niet worden omgezet. Controleer je internet.','err')}};
+    play([{naam:prof.naam,bijnaam:st.bijnaam,vlag:st.vlag,foto:fotoNow(),lied,kleur:'#d9233a',kapsel:st.kapsel,haarkleur:st.haarkleur,dans:st.dans}],{single:true,skipText:'Sluiten'})}catch(x){msg('Het muziekje kon niet worden omgezet. Controleer je internet.','err')}};
   $('#kte-close').onclick=()=>{try{prevAudio&&prevAudio.stop()}catch(x){}if(pv)pv.dispose();wrap.remove()};
   async function save(data,label){
     const r=await fetch(DB+'/entree/'+prof.key+'.json',{method:'PUT',body:JSON.stringify(data)});
@@ -289,7 +293,7 @@ function editor(DB,prof,onSaved){
     cache[prof.key]={at:Date.now(),v:data};msg(label,'ok');onSaved&&onSaved(data);
   }
   $('#kte-save').onclick=async()=>{const b=$('#kte-save');b.disabled=true;msg('Opslaan…');
-    try{const lied=await liedNow(),foto=fotoNow();const data={pin:prof.pin,t:Date.now(),vlag:st.vlag||'',bijnaam:st.bijnaam||'',kapsel:HAIR.some(h=>h[0]===st.kapsel)?st.kapsel:'kort'};if(/^#[0-9a-f]{6}$/i.test(st.haarkleur||''))data.haarkleur=st.haarkleur;
+    try{const lied=await liedNow(),foto=fotoNow();const data={pin:prof.pin,t:Date.now(),vlag:st.vlag||'',bijnaam:st.bijnaam||'',kapsel:HAIR.some(h=>h[0]===st.kapsel)?st.kapsel:'kort'};if(/^#[0-9a-f]{6}$/i.test(st.haarkleur||''))data.haarkleur=st.haarkleur;if(DANSEN.some(d=>d[0]===st.dans))data.dans=st.dans;
       if(okImg(foto))data.foto=foto;if(okAud(lied))data.lied=lied;
       if((data.lied||'').length>=260000){msg('Het muziekje is te groot. Kies een kortere of zachtere mp3.','err');b.disabled=false;return}
       await save(data,'Opgeslagen! Je entree is klaar.');st.foto=data.foto||null;st.fotoChanged=false}
@@ -302,6 +306,7 @@ function editor(DB,prof,onSaved){
   delete cache[prof.key];
   load(DB,[prof.key]).then(r=>{const v=r[prof.key];msg('');if(!v)return;
     if(typeof v.kapsel==='string'&&HAIR.some(h=>h[0]===v.kapsel)){st.kManual=true;setHair(v.kapsel)}
+    if(typeof v.dans==='string'&&DANSEN.some(d=>d[0]===v.dans)){st.dans=v.dans;$('#kte-dans').value=v.dans}
     if(typeof v.haarkleur==='string'&&/^#[0-9a-f]{6}$/i.test(v.haarkleur)){st.hcManual=true;st.haarkleur=v.haarkleur;$('#kte-hcol').value=v.haarkleur}
     if(okImg(v.foto)){st.foto=v.foto;setImg(v.foto,true)}
     if(v.vlag&&/^[a-z]{2}$/.test(v.vlag)){st.vlag=v.vlag;$('#kte-land').value=v.vlag;$('#kte-flag').hidden=false;$('#kte-flag').src=flagUrl(v.vlag,80)}

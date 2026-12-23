@@ -153,22 +153,34 @@ function poseDance(f,t,style){rest(f);const b=Math.abs(Math.sin(t*6.2));f.hips.p
 
 /* ---------- het echte 3D-mens (Mixamo) ---------- */
 const MODELS=new URL('../modellen/',import.meta.url);
-const CLIPS=['walk','victory','dans1','dans2','dans3'];
-let RIG=null;
+/* de dansjes: sleutel (opgeslagen in de entree), naam, bestand in modellen/ */
+export const DANSEN=[['shimmy','Hiphop-shimmy','dans1'],['dak','Raise the roof','dans2'],['moonwalk','Moonwalk','dans3'],['kip','Kippendans','kip'],['slang','Slangendans','slang'],['golf','Golfje','golf'],['tut','Tutting','tut'],['winkelkar','Winkelkarretje','winkelkar'],['ymca','YMCA','ymca']];
+const bare=n=>n.replace(/^mixamorig\d*/,'');
+const loader=()=>new GLTFLoader();
+const getGlb=f=>loader().loadAsync(new URL(f+'.glb?v=1',MODELS).href);
+function prepClip(a,name){const c=a.animations[0];c.name=name;c.tracks.forEach(t=>{const k=t.name.lastIndexOf('.');t.name=bare(t.name.slice(0,k))+t.name.slice(k)});
+  /* geen wegdrijven: de heupen blijven (bijna) boven hun beginpunt; alleen de hoogte beweegt vrij */
+  const hp=c.tracks.find(t=>t.name==='Hips.position');if(hp){const v=hp.values,x0=v[0],z0=v[2],f=name==='walk'?0:.25;for(let j=0;j<v.length;j+=3){v[j]=x0+(v[j]-x0)*f;v[j+2]=z0+(v[j+2]-z0)*f}}
+  return c}
+let RIG=null;const DCACHE={};
 export function loadRig(){
   if(RIG)return RIG;
   RIG=(async()=>{
-    const L=new GLTFLoader(),get=f=>L.loadAsync(new URL(f+'.glb?v=1',MODELS).href);
-    const [m,...an]=await Promise.all(['james',...CLIPS].map(get));
-    const bare=n=>n.replace(/^mixamorig\d*/,'');
+    const [m,w,v]=await Promise.all(['james','walk','victory'].map(getGlb));
     m.scene.traverse(o=>{o.name=bare(o.name)});
-    const clips={};an.forEach((a,i)=>{const c=a.animations[0];c.name=CLIPS[i];c.tracks.forEach(t=>{const k=t.name.lastIndexOf('.');t.name=bare(t.name.slice(0,k))+t.name.slice(k)});
-      /* geen wegdrijven: de heupen blijven boven hun beginpunt (alleen hoogte beweegt) */
-      const hp=c.tracks.find(t=>t.name==='Hips.position');if(hp){const v=hp.values,x0=v[0],z0=v[2];for(let j=0;j<v.length;j+=3){v[j]=x0+(v[j]-x0)*(CLIPS[i]==='walk'?0:.25);v[j+2]=z0+(v[j+2]-z0)*(CLIPS[i]==='walk'?0:.25)}}
-      clips[CLIPS[i]]=c});
-    return {scene:m.scene,clips};
+    return {scene:m.scene,clips:{walk:prepClip(w,'walk'),victory:prepClip(v,'victory')}};
   })();
   RIG.catch(()=>{RIG=null});return RIG;
+}
+function loadDance(key){const d=DANSEN.find(x=>x[0]===key)||DANSEN[0];
+  if(!DCACHE[d[0]]){DCACHE[d[0]]=getGlb(d[2]).then(a=>prepClip(a,d[0]));DCACHE[d[0]].catch(()=>{delete DCACHE[d[0]]})}
+  return DCACHE[d[0]]}
+/* wie welk dansje doet: een eigen keuze blijft; 'verrassing' krijgt er een die nog niemand in deze entree doet */
+function planDances(items){
+  let seed=hash(items.map(e=>e.naam).join('|')+Math.floor(Date.now()/120000));const rnd=()=>{seed=(seed*16807+11)%2147483647;return seed/2147483647};
+  const keys=DANSEN.map(d=>d[0]),used=new Set(items.map(e=>e.dans).filter(k=>keys.includes(k)));
+  const pick=(not)=>{let free=keys.filter(k=>!used.has(k)&&k!==not);if(!free.length)free=keys.filter(k=>k!==not);const k=free[Math.floor(rnd()*free.length)];used.add(k);return k};
+  return items.map(e=>{if(keys.includes(e.dans))return {a:e.dans,b:e.dans};const a=pick();return {a,b:pick(a)}});
 }
 function tintMaterial(mat,u){
   mat.onBeforeCompile=sh=>{sh.uniforms.uTint=u.tint;sh.uniforms.uTintAmt=u.amt;
@@ -192,7 +204,7 @@ function setupRig(rig){
   const len=hp.distanceTo(tp);
   head.scale.setScalar(.0005); /* het Mixamo-hoofd (met pet en koptelefoon) verdwijnt; ons eigen hoofd komt ervoor in de plaats */
   const mixer=new THREE.AnimationMixer(rig.scene),acts={};
-  for(const k of CLIPS)acts[k]=mixer.clipAction(rig.clips[k]);
+  for(const k of['walk','victory'])acts[k]=mixer.clipAction(rig.clips[k]);
   acts.victory.setLoop(THREE.LoopOnce,1);acts.victory.clampWhenFinished=true;
   Object.assign(rig,{ready:true,root,u,head,len,q0inv:q0.clone().invert(),mixer,acts,height:tp.y});
   return rig;
@@ -213,7 +225,8 @@ function rigHead(h,len){
 /* ---------- afspelen ---------- */
 export async function play3d(root,items,opt,ctx){
   const {esc,flagUrl,okAud,defaultWalkout}=ctx;
-  const rigP=Promise.race([loadRig().then(setupRig).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),7000))]);
+  const plan=planDances(items),need=[...new Set(plan.flatMap(p=>[p.a,p.b]).filter((k,i,arr)=>true))];
+  const rigP=Promise.race([Promise.all([loadRig().then(setupRig),...need.map(loadDance)]).then(([r,...cl])=>{r.dance={};cl.forEach(c=>{r.dance[c.name]=r.mixer.clipAction(c)});return r}).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),8000))]);
   const heads=await Promise.all(items.map(prepHead)),screens=await Promise.all(items.map(e=>prepScreen(e,flagUrl))),rig=await rigP;
   if(root.__dead)return null;
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -300,8 +313,7 @@ export async function play3d(root,items,opt,ctx){
     const e=items[idx];
     if(rig){rig.u.tint.value.set(e.kleur||'#d9233a');const headG=rigHead(heads[idx],rig.len);scene.add(rig.root,headG);
       rig.mixer.stopAllAction();rig.acts.walk.reset().setEffectiveTimeScale(1.3).setEffectiveWeight(1).play();
-      const d=[rig.acts.dans1,rig.acts.dans2,rig.acts.dans3],h=hash(e.naam);
-      fighter={root:rig.root,headG,rig:true,phase:0,danceA:d[h%3],danceB:d[(h+1+(h>>3)%2)%3]};}
+      fighter={root:rig.root,headG,rig:true,phase:0,danceA:rig.dance[plan[idx].a],danceB:rig.dance[plan[idx].b]};}
     else{fighter=makeFighter(new THREE.Color(e.kleur||'#d9233a'),heads[idx]);scene.add(fighter.root)}
     scrM.map=screens[idx];scrM.needsUpdate=true;ringM.emissive.set(e.kleur||'#f2b632');beams[1].m.color.set(e.kleur||'#d9233a');
     showUI(e,idx);t0=performance.now();burstDone=false;
@@ -316,7 +328,7 @@ export async function play3d(root,items,opt,ctx){
       const W=3.2,f=fighter,A=rig.acts,vd=Math.min(2.6,A.victory.getClip().duration),swap=(a,b,s)=>{b.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();a.crossFadeTo(b,s,true)};
       if(f.phase===0&&t>=W){f.phase=1;swap(A.walk,A.victory,.35);burst()}
       else if(f.phase===1&&t>=W+vd){f.phase=2;swap(A.victory,f.danceA,.5)}
-      else if(f.phase===2&&dur>9000&&t>=W+vd+3){f.phase=3;swap(f.danceA,f.danceB,.6)}
+      else if(f.phase===2&&dur>9000&&f.danceB!==f.danceA&&t>=W+vd+3){f.phase=3;swap(f.danceA,f.danceB,.6)}
       f.root.position.set(0,.35,t<W?-5.6+ease(t/W*1.08)*5.6:0);if(f.root.position.z>0)f.root.position.z=0;
       rig.mixer.update(dt);f.root.updateMatrixWorld(true);
       const q=new THREE.Quaternion(),p=new THREE.Vector3();rig.head.getWorldQuaternion(q);rig.head.getWorldPosition(p);

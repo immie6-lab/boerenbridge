@@ -14,7 +14,7 @@ Boerenbridge, Hartenjagen en Troeven, online met vrienden. Gewone bestanden, gee
 | `js/config.js` | Gedeelde instellingen, zoals de link naar de ranglijst-database. |
 | `js/entree.js` | De entree van spelers (foto, vlag, bijnaam, muziekje). Spelers maken hem zelf via *Mijn entree* bij de ranglijst; Boerenbridge speelt hem af aan het begin van een spel. Opslag in de database onder `entree/`. |
 | `js/entree3d.js` | De 3D-arena voor de entree (Three.js, met bloom en reflecties): catwalk, ledscherm met vlag, spotlights, publiek, vonken en een echt 3D-mens (Mixamo, motion capture) met het eigen hoofd, in de kleur van de speler. Lukt het model niet, dan komt de getekende vechter; zonder WebGL de 2D-versie. |
-| `modellen/` | Het 3D-mens (`james.glb`) en zijn bewegingen: `walk`, `victory`, `dans1`–`dans3` (van mixamo.com, omgezet naar glb). |
+| `modellen/` | Het 3D-mens (`james.glb`) en zijn bewegingen: `walk`, `victory` en 9 dansjes (`dans1`–`dans3`, `kip`, `slang`, `golf`, `tut`, `winkelkar`, `ymca`; van mixamo.com, omgezet naar glb). Elke speler kiest zijn dansje in Mijn entree, of krijgt een verrassing die nog niemand anders doet. |
 | `js/vendor/` | Losse onderdelen van Three.js (model laden, bloom, belichting). Niet aanpassen. |
 | `fonts/` | DM Sans en DM Serif Display (SIL Open Font License, zie `fonts/OFL-*.txt`). |
 | `kaarten/` | Alle 52 kaarten van Boerenbridge als losse tekeningen (SVG). Zie `kaarten/LEESMIJ.md`. |
