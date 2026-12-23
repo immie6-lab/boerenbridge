@@ -175,12 +175,13 @@ export function loadRig(){
 function loadDance(key){const d=DANSEN.find(x=>x[0]===key)||DANSEN[0];
   if(!DCACHE[d[0]]){DCACHE[d[0]]=getGlb(d[2]).then(a=>prepClip(a,d[0]));DCACHE[d[0]].catch(()=>{delete DCACHE[d[0]]})}
   return DCACHE[d[0]]}
-/* wie welk dansje doet: een eigen keuze blijft; 'verrassing' krijgt er een die nog niemand in deze entree doet */
+/* wie welke dansjes doet: een eigen keuze (1 tot 3 dansjes, achter elkaar) blijft; 'verrassing' krijgt dansjes die nog niemand in deze entree doet */
+const dansList=e=>[...new Set(String(e.dans||'').split(',').filter(k=>DANSEN.some(d=>d[0]===k)))].slice(0,3);
 function planDances(items){
   let seed=hash(items.map(e=>e.naam).join('|')+Math.floor(Date.now()/120000));const rnd=()=>{seed=(seed*16807+11)%2147483647;return seed/2147483647};
-  const keys=DANSEN.map(d=>d[0]),used=new Set(items.map(e=>e.dans).filter(k=>keys.includes(k)));
+  const keys=DANSEN.map(d=>d[0]),used=new Set(items.flatMap(dansList));
   const pick=(not)=>{let free=keys.filter(k=>!used.has(k)&&k!==not);if(!free.length)free=keys.filter(k=>k!==not);const k=free[Math.floor(rnd()*free.length)];used.add(k);return k};
-  return items.map(e=>{if(keys.includes(e.dans))return {a:e.dans,b:e.dans};const a=pick();return {a,b:pick(a)}});
+  return items.map(e=>{const l=dansList(e);if(l.length)return {list:l,chosen:true};const a=pick();return {list:[a,pick(a)],chosen:false}});
 }
 function tintMaterial(mat,u){
   mat.onBeforeCompile=sh=>{sh.uniforms.uTint=u.tint;sh.uniforms.uTintAmt=u.amt;
@@ -225,7 +226,7 @@ function rigHead(h,len){
 /* ---------- afspelen ---------- */
 export async function play3d(root,items,opt,ctx){
   const {esc,flagUrl,okAud,defaultWalkout}=ctx;
-  const plan=planDances(items),need=[...new Set(plan.flatMap(p=>[p.a,p.b]).filter((k,i,arr)=>true))];
+  const plan=planDances(items),need=[...new Set(plan.flatMap(p=>p.list))];
   const rigP=Promise.race([Promise.all([loadRig().then(setupRig),...need.map(loadDance)]).then(([r,...cl])=>{r.dance={};cl.forEach(c=>{r.dance[c.name]=r.mixer.clipAction(c)});return r}).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),8000))]);
   const heads=await Promise.all(items.map(prepHead)),screens=await Promise.all(items.map(e=>prepScreen(e,flagUrl))),rig=await rigP;
   if(root.__dead)return null;
@@ -313,22 +314,23 @@ export async function play3d(root,items,opt,ctx){
     const e=items[idx];
     if(rig){rig.u.tint.value.set(e.kleur||'#d9233a');const headG=rigHead(heads[idx],rig.len);scene.add(rig.root,headG);
       rig.mixer.stopAllAction();rig.acts.walk.reset().setEffectiveTimeScale(1.3).setEffectiveWeight(1).play();
-      fighter={root:rig.root,headG,rig:true,phase:0,danceA:rig.dance[plan[idx].a],danceB:rig.dance[plan[idx].b]};}
+      fighter={root:rig.root,headG,rig:true,phase:0,di:0,dances:plan[idx].list.map(k=>rig.dance[k]),chosen:plan[idx].chosen};}
     else{fighter=makeFighter(new THREE.Color(e.kleur||'#d9233a'),heads[idx]);scene.add(fighter.root)}
     scrM.map=screens[idx];scrM.needsUpdate=true;ringM.emissive.set(e.kleur||'#f2b632');beams[1].m.color.set(e.kleur||'#d9233a');
     showUI(e,idx);t0=performance.now();burstDone=false;
     if(!opt.muted&&okAud(e.lied)){try{audio=new Audio(e.lied);audio.volume=.9;audio.play().catch(()=>{});dur=10600}catch(x){dur=7400;defaultWalkout(opt.muted)}}
     else{dur=7400;defaultWalkout(opt.muted);setTimeout(()=>{if(!done&&fighter)defaultWalkout(opt.muted)},3300)}
+    if(rig&&plan[idx].chosen&&plan[idx].list.length>1&&dur<9000)dur=10600; /* meer dansjes: iets langere opkomst */
     timer=setTimeout(next,dur);
   }
   const style=i=>hash(items[i].naam)%3;
   function frame(now){
     if(done)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,T=now/1000;
     if(fighter&&fighter.rig){
-      const W=3.2,f=fighter,A=rig.acts,vd=Math.min(2.6,A.victory.getClip().duration),swap=(a,b,s)=>{b.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();a.crossFadeTo(b,s,true)};
+      const W=3.2,f=fighter,A=rig.acts,n=f.chosen?f.dances.length:(dur>9000?2:1),vd=n>1?1.4:Math.min(2.6,A.victory.getClip().duration),seg=(dur/1000-W-vd)/n,swap=(a,b,s)=>{b.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();a.crossFadeTo(b,s,true)};
       if(f.phase===0&&t>=W){f.phase=1;swap(A.walk,A.victory,.35);burst()}
-      else if(f.phase===1&&t>=W+vd){f.phase=2;swap(A.victory,f.danceA,.5)}
-      else if(f.phase===2&&dur>9000&&f.danceB!==f.danceA&&t>=W+vd+3){f.phase=3;swap(f.danceA,f.danceB,.6)}
+      else if(f.phase===1&&t>=W+vd){f.phase=2;swap(A.victory,f.dances[0],.45)}
+      else if(f.phase===2&&f.di<n-1&&t>=W+vd+seg*(f.di+1)){swap(f.dances[f.di],f.dances[f.di+1],.45);f.di++}
       f.root.position.set(0,.35,t<W?-5.6+ease(t/W*1.08)*5.6:0);if(f.root.position.z>0)f.root.position.z=0;
       rig.mixer.update(dt);f.root.updateMatrixWorld(true);
       const q=new THREE.Quaternion(),p=new THREE.Vector3();rig.head.getWorldQuaternion(q);rig.head.getWorldPosition(p);

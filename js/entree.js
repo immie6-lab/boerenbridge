@@ -6,7 +6,7 @@
 'use strict';
 if(window.KTE)return;
 const BASE=(document.currentScript&&document.currentScript.src)||location.href;
-const KTE_V='6';
+const KTE_V='7';
 /* dansjes (zelfde sleutels als in entree3d.js) */
 const DANSEN=[['shimmy','Hiphop-shimmy'],['dak','Raise the roof'],['moonwalk','Moonwalk'],['kip','Kippendans'],['slang','Slangendans'],['golf','Golfje'],['tut','Tutting'],['winkelkar','Winkelkarretje'],['ymca','YMCA']]; /* verhoog dit (en ?v= in index.html en boerenbridge.html) na een wijziging, zodat browsers de nieuwe versie laden */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
@@ -92,6 +92,8 @@ const css=`
 .kte-hair button{border:1px solid #2c3854;background:#0f1626;color:#eef2fb;border-radius:999px;padding:7px 12px;min-height:38px;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
 .kte-hair button.on{background:#f2b632;color:#2a1d00;border-color:#f2b632}
 .kte-hc{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:#a9b4cc}
+.kte-dz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kte-dz select{min-width:0;width:100%}.kte-dz select:disabled{opacity:.45}
+@media (max-width:520px){.kte-dz{grid-template-columns:1fr}}
 .kte-hc input{width:44px;height:36px;border:0;background:none;padding:0}
 .kte-pv{display:flex;align-items:center;gap:14px;margin-top:10px}
 .kte-pv canvas{width:150px;height:150px;border-radius:16px;background:radial-gradient(#2a3a6e,#0f1626);flex:none}
@@ -232,7 +234,8 @@ function editor(DB,prof,onSaved){
     <label>Kapsel <small id="kte-guess" style="font-weight:400;color:#a9b4cc"></small></label>
     <div class="kte-hair" id="kte-hair">${HAIR.map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
     <div class="kte-hc"><label for="kte-hcol" style="margin:0">Haarkleur</label><input type="color" id="kte-hcol" value="#2d2019"><button class="kte-btn alt" type="button" id="kte-hauto" style="min-height:36px;padding:6px 12px">Kleur uit foto</button></div>
-    <div class="kte-hc"><label for="kte-dans" style="margin:0">Dansje</label><select id="kte-dans" style="flex:1"><option value="">Verrassing (steeds een andere)</option>${DANSEN.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
+    <label>Dansjes <small style="font-weight:400;color:#a9b4cc">(kies er 1 tot 3; ze komen achter elkaar)</small></label>
+    <div class="kte-dz"><select id="kte-dans1" aria-label="Dansje 1"><option value="">1: Verrassing</option>${DANSEN.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select><select id="kte-dans2" aria-label="Dansje 2"><option value="">2: geen</option>${DANSEN.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select><select id="kte-dans3" aria-label="Dansje 3"><option value="">3: geen</option>${DANSEN.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
     <div class="kte-pv"><canvas id="kte-pvc" width="300" height="300"></canvas><small id="kte-pvt">Zo ziet je hoofd eruit in de arena. Het voorbeeld laadt…</small></div>
     <div class="kte-btns"><button class="kte-btn alt" type="button" id="kte-try">Voorbeeld</button><button class="kte-btn" type="button" id="kte-save">Opslaan</button><button class="kte-btn alt" type="button" id="kte-close">Sluiten</button><button class="kte-btn del" type="button" id="kte-del">Entree wissen</button></div>
     <div class="kte-msg" id="kte-msg">Laden…</div></div>`;
@@ -261,7 +264,10 @@ function editor(DB,prof,onSaved){
   $('#kte-hcol').oninput=e=>{st.hcManual=true;st.haarkleur=e.target.value;refresh()};
   $('#kte-hauto').onclick=()=>{st.hcManual=false;if(st.img){st.haarkleur=guessHair(cv).kleur;$('#kte-hcol').value=st.haarkleur}refresh()};
   setHair(st.kapsel);
-  $('#kte-dans').onchange=e=>{st.dans=e.target.value};
+  const dz=['#kte-dans1','#kte-dans2','#kte-dans3'];
+  const readDans=()=>{const l=dz.map(i=>$(i).value).filter(Boolean);st.dans=[...new Set(l)].join(',');$('#kte-dans2').disabled=$('#kte-dans3').disabled=!$('#kte-dans1').value};
+  const setDans=v=>{const l=String(v||'').split(',').filter(k=>DANSEN.some(d=>d[0]===k)).slice(0,3);dz.forEach((i,j)=>{$(i).value=l[j]||''});readDans()};
+  dz.forEach(i=>{$(i).onchange=readDans});setDans('');
   import(new URL('entree3d.js?v='+KTE_V,BASE).href).then(m=>{if(!m.supported()||!wrap.isConnected)throw 0;pv=m.preview($('#kte-pvc'));$('#kte-pvt').textContent='Zo ziet je hoofd eruit in de arena. Klik een kapsel of kies een kleur.';refresh()}).catch(()=>{$('#kte-pv')&&0;$('#kte-pvc').hidden=true;$('#kte-pvt').textContent='Het 3D-voorbeeld werkt niet in deze browser; de keuze wordt wel opgeslagen.'});
   const fotoNow=()=>st.img&&st.fotoChanged?cv.toDataURL('image/jpeg',.82):st.foto;
   $('#kte-land').onchange=e=>{st.vlag=e.target.value;const im=$('#kte-flag');im.hidden=!st.vlag;if(st.vlag)im.src=flagUrl(st.vlag,80)};
@@ -293,7 +299,7 @@ function editor(DB,prof,onSaved){
     cache[prof.key]={at:Date.now(),v:data};msg(label,'ok');onSaved&&onSaved(data);
   }
   $('#kte-save').onclick=async()=>{const b=$('#kte-save');b.disabled=true;msg('Opslaan…');
-    try{const lied=await liedNow(),foto=fotoNow();const data={pin:prof.pin,t:Date.now(),vlag:st.vlag||'',bijnaam:st.bijnaam||'',kapsel:HAIR.some(h=>h[0]===st.kapsel)?st.kapsel:'kort'};if(/^#[0-9a-f]{6}$/i.test(st.haarkleur||''))data.haarkleur=st.haarkleur;if(DANSEN.some(d=>d[0]===st.dans))data.dans=st.dans;
+    try{const lied=await liedNow(),foto=fotoNow();const data={pin:prof.pin,t:Date.now(),vlag:st.vlag||'',bijnaam:st.bijnaam||'',kapsel:HAIR.some(h=>h[0]===st.kapsel)?st.kapsel:'kort'};if(/^#[0-9a-f]{6}$/i.test(st.haarkleur||''))data.haarkleur=st.haarkleur;if(st.dans)data.dans=st.dans;
       if(okImg(foto))data.foto=foto;if(okAud(lied))data.lied=lied;
       if((data.lied||'').length>=260000){msg('Het muziekje is te groot. Kies een kortere of zachtere mp3.','err');b.disabled=false;return}
       await save(data,'Opgeslagen! Je entree is klaar.');st.foto=data.foto||null;st.fotoChanged=false}
@@ -306,7 +312,7 @@ function editor(DB,prof,onSaved){
   delete cache[prof.key];
   load(DB,[prof.key]).then(r=>{const v=r[prof.key];msg('');if(!v)return;
     if(typeof v.kapsel==='string'&&HAIR.some(h=>h[0]===v.kapsel)){st.kManual=true;setHair(v.kapsel)}
-    if(typeof v.dans==='string'&&DANSEN.some(d=>d[0]===v.dans)){st.dans=v.dans;$('#kte-dans').value=v.dans}
+    if(typeof v.dans==='string')setDans(v.dans);
     if(typeof v.haarkleur==='string'&&/^#[0-9a-f]{6}$/i.test(v.haarkleur)){st.hcManual=true;st.haarkleur=v.haarkleur;$('#kte-hcol').value=v.haarkleur}
     if(okImg(v.foto)){st.foto=v.foto;setImg(v.foto,true)}
     if(v.vlag&&/^[a-z]{2}$/.test(v.vlag)){st.vlag=v.vlag;$('#kte-land').value=v.vlag;$('#kte-flag').hidden=false;$('#kte-flag').src=flagUrl(v.vlag,80)}
