@@ -1,7 +1,14 @@
 /* Kaarttafel: 3D-entree. Een arena met catwalk, ledscherm (vlag), spotlights, publiek, rook en vonken.
-   Een 3D-vechter met het eigen hoofd (foto loopt over in huid- en haarkleur uit die foto) loopt op en danst.
+   Een echt 3D-mens (Mixamo, motion capture: loopje, overwinning, dansjes; modellen/) met het eigen hoofd op zijn schouders.
+   Lukt het laden van het model niet, dan valt hij terug op de getekende vechter. Een 3D-vechter met het eigen hoofd (foto loopt over in huid- en haarkleur uit die foto) loopt op en danst.
    Wordt geladen door js/entree.js; valt die terug op de 2D-versie als WebGL of Three.js niet werkt. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
+import {EffectComposer} from './vendor/postprocessing/EffectComposer.js';
+import {RenderPass} from './vendor/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from './vendor/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from './vendor/postprocessing/OutputPass.js';
+import {RoomEnvironment} from './vendor/environments/RoomEnvironment.js';
 
 const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=x=>1-Math.pow(1-clamp(x,0,1),3),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const hash=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
@@ -143,10 +150,71 @@ function poseDance(f,t,style){rest(f);const b=Math.abs(Math.sin(t*6.2));f.hips.p
   else{/* zwaaien van links naar rechts */const s=Math.sin(t*5);f.L.sh.rotation.z=.5+s*.9;f.R.sh.rotation.z=-.5+s*.9;f.L.sh.rotation.x=f.R.sh.rotation.x=Math.cos(t*10)*.5;f.hips.rotation.y=-s*.35;f.hips.position.x=-s*.08;f.head.rotation.y=s*.25}
   f.head.rotation.x=Math.sin(t*12.4)*.06}
 
+
+/* ---------- het echte 3D-mens (Mixamo) ---------- */
+const MODELS=new URL('../modellen/',import.meta.url);
+const CLIPS=['walk','victory','dans1','dans2','dans3'];
+let RIG=null;
+export function loadRig(){
+  if(RIG)return RIG;
+  RIG=(async()=>{
+    const L=new GLTFLoader(),get=f=>L.loadAsync(new URL(f+'.glb?v=1',MODELS).href);
+    const [m,...an]=await Promise.all(['james',...CLIPS].map(get));
+    const bare=n=>n.replace(/^mixamorig\d*/,'');
+    m.scene.traverse(o=>{o.name=bare(o.name)});
+    const clips={};an.forEach((a,i)=>{const c=a.animations[0];c.name=CLIPS[i];c.tracks.forEach(t=>{const k=t.name.lastIndexOf('.');t.name=bare(t.name.slice(0,k))+t.name.slice(k)});
+      /* geen wegdrijven: de heupen blijven boven hun beginpunt (alleen hoogte beweegt) */
+      const hp=c.tracks.find(t=>t.name==='Hips.position');if(hp){const v=hp.values,x0=v[0],z0=v[2];for(let j=0;j<v.length;j+=3){v[j]=x0+(v[j]-x0)*(CLIPS[i]==='walk'?0:.25);v[j+2]=z0+(v[j+2]-z0)*(CLIPS[i]==='walk'?0:.25)}}
+      clips[CLIPS[i]]=c});
+    return {scene:m.scene,clips};
+  })();
+  RIG.catch(()=>{RIG=null});return RIG;
+}
+function tintMaterial(mat,u){
+  mat.onBeforeCompile=sh=>{sh.uniforms.uTint=u.tint;sh.uniforms.uTintAmt=u.amt;
+    sh.fragmentShader='uniform vec3 uTint;uniform float uTintAmt;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      {float l=dot(diffuseColor.rgb,vec3(.299,.587,.114));float mx=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b),mn=min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
+       float ch=mx-mn;float k=uTintAmt*(1.-smoothstep(.03,.07,ch))*(1.-smoothstep(.08,.22,l));
+       diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(.26+l*3.6),k*.9);}`)};
+  mat.customProgramCacheKey=()=>'kte-tint';mat.needsUpdate=true;
+}
+function setupRig(rig){
+  if(rig.ready)return rig;
+  const root=new THREE.Group();root.add(rig.scene);
+  const u={tint:{value:new THREE.Color(1,0,0)},amt:{value:1}};
+  rig.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    mats.forEach(m=>{if(/eyelash/i.test(m.name)){o.visible=false;return}m.transparent=false;m.depthWrite=true;m.alphaTest=0;m.envMapIntensity=.6;if(m.roughness!==undefined)m.roughness=Math.max(m.roughness,.5);tintMaterial(m,u)})}});
+  rig.scene.updateMatrixWorld(true);
+  const head=rig.scene.getObjectByName('Head'),top=rig.scene.getObjectByName('HeadTop_End');
+  const hp=new THREE.Vector3(),tp=new THREE.Vector3(),q0=new THREE.Quaternion();
+  head.getWorldPosition(hp);top.getWorldPosition(tp);head.getWorldQuaternion(q0);
+  const len=hp.distanceTo(tp);
+  head.scale.setScalar(.0005); /* het Mixamo-hoofd (met pet en koptelefoon) verdwijnt; ons eigen hoofd komt ervoor in de plaats */
+  const mixer=new THREE.AnimationMixer(rig.scene),acts={};
+  for(const k of CLIPS)acts[k]=mixer.clipAction(rig.clips[k]);
+  acts.victory.setLoop(THREE.LoopOnce,1);acts.victory.clampWhenFinished=true;
+  Object.assign(rig,{ready:true,root,u,head,len,q0inv:q0.clone().invert(),mixer,acts,height:tp.y});
+  return rig;
+}
+function rigHead(h,len){
+  const g=new THREE.Group();const M=(geo,m)=>{const o=new THREE.Mesh(geo,m);o.castShadow=true;o.receiveShadow=true;return o};
+  const skinM=new THREE.MeshStandardMaterial({color:h.skin,roughness:.55});
+  const inner=new THREE.Group();inner.scale.setScalar(len/.235);g.add(inner);
+  const skull=M(new THREE.SphereGeometry(.15,48,32),skinM);skull.scale.set(.92,1.08,1);inner.add(skull);
+  const faceM=new THREE.MeshStandardMaterial({map:h.tex,transparent:true,roughness:.55,depthWrite:false});
+  const face=M(new THREE.SphereGeometry(.1515,64,40,Math.PI/2-1.25,2.5,.28,2.15),faceM);face.castShadow=false;face.scale.copy(skull.scale);face.renderOrder=2;inner.add(face);
+  addHair(inner,h.kapsel||'kort',new THREE.MeshStandardMaterial({color:h.hair,roughness:.8}),M,skull.scale);
+  for(const s of[-1,1]){const ear=M(new THREE.SphereGeometry(.032,14,10),skinM);ear.position.set(s*.138,-.005,-.01);ear.scale.set(.55,1,.8);inner.add(ear)}
+  const neck=M(new THREE.CylinderGeometry(.06,.07,.16,20),skinM);neck.position.y=-.16;inner.add(neck);
+  return g;
+}
+
 /* ---------- afspelen ---------- */
 export async function play3d(root,items,opt,ctx){
   const {esc,flagUrl,okAud,defaultWalkout}=ctx;
-  const heads=await Promise.all(items.map(prepHead)),screens=await Promise.all(items.map(e=>prepScreen(e,flagUrl)));
+  const rigP=Promise.race([loadRig().then(setupRig).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),7000))]);
+  const heads=await Promise.all(items.map(prepHead)),screens=await Promise.all(items.map(e=>prepScreen(e,flagUrl))),rig=await rigP;
   if(root.__dead)return null;
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);
@@ -154,15 +222,16 @@ export async function play3d(root,items,opt,ctx){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   root.innerHTML='';renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';root.appendChild(renderer.domElement);
   const ui=document.createElement('div');ui.style.cssText='position:absolute;inset:0;pointer-events:none';root.appendChild(ui);
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x04050b);scene.fog=new THREE.FogExp2(0x04050b,.028);
+  const pmrem=new THREE.PMREMGenerator(renderer),envRT=pmrem.fromScene(new RoomEnvironment(),.04);pmrem.dispose();
+  const scene=new THREE.Scene();scene.environment=envRT.texture;scene.environmentIntensity=.35;scene.background=new THREE.Color(0x04050b);scene.fog=new THREE.FogExp2(0x04050b,.028);
   const cam=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.05,80);
   scene.add(new THREE.HemisphereLight(0x6f7cff,0x150808,.55));scene.add(new THREE.AmbientLight(0x30364f,.5));
   const key=new THREE.SpotLight(0xffffff,260,0,.42,.55,2);key.position.set(2.5,7.5,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;scene.add(key,key.target);
   const rim=new THREE.DirectionalLight(0x8fb0ff,1.6);rim.position.set(-3,4,-6);scene.add(rim);
   const front=new THREE.PointLight(0xffd9b0,6,9,2);front.position.set(0,1.8,3.2);scene.add(front);
   /* vloer, podium, catwalk */
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x0a0c15,roughness:.32,metalness:.55}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-  const stageM=new THREE.MeshStandardMaterial({color:0x151a2c,roughness:.38,metalness:.35});
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x0a0c15,roughness:.32,metalness:.55,envMapIntensity:.12}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  const stageM=new THREE.MeshStandardMaterial({color:0x151a2c,roughness:.38,metalness:.35,envMapIntensity:.2});
   const stage=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.4,.35,64),stageM);stage.position.y=.175;stage.receiveShadow=true;scene.add(stage);
   const ringM=new THREE.MeshStandardMaterial({color:0x000000,emissive:new THREE.Color(0xf2b632),emissiveIntensity:2});
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.32,.035,8,96),ringM);ring.rotation.x=Math.PI/2;ring.position.y=.36;scene.add(ring);
@@ -203,14 +272,17 @@ export async function play3d(root,items,opt,ctx){
   const spM=new THREE.PointsMaterial({color:0xffc861,size:.07,map:soft,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});const sparks=new THREE.Points(spG,spM);sparks.frustumCulled=false;scene.add(sparks);
   for(let i=0;i<SP;i++)spP[i*3+1]=-10;
   const burst=()=>{for(let i=0;i<SP;i++){const s=i%4,x=[-2.9,2.9,-1.2,1.2][s],z=[1.6,1.6,2.9,2.9][s];spP[i*3]=x;spP[i*3+1]=.4;spP[i*3+2]=z;spV[i*3]=(Math.random()-.5)*1.4;spV[i*3+1]=4+Math.random()*4;spV[i*3+2]=(Math.random()-.5)*1.4;spL[i]=1+Math.random()*.8}};
-  const resize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);
+  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));
+  const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.5,.45,.86);composer.addPass(bloom);composer.addPass(new OutputPass());
+  const resize=()=>{renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',resize);
 
   let idx=-1,t0=0,fighter=null,audio=null,raf=0,done=false,burstDone=false,dur=7000,timer=null,last=performance.now(),fadeT=null;
   const corners=['In de rode hoek','In de blauwe hoek','In de gouden hoek','In de groene hoek','In de paarse hoek','In de oranje hoek'];
   const stopAudio=()=>{clearInterval(fadeT);if(audio){const au=audio;audio=null;let v=au.volume;fadeT=setInterval(()=>{v-=.08;if(v<=0){clearInterval(fadeT);au.pause()}else au.volume=Math.max(0,v)},40)}};
   function cleanup(){done=true;cancelAnimationFrame(raf);clearTimeout(timer);stopAudio();removeEventListener('resize',resize);
+    if(rig){rig.mixer.stopAllAction();scene.remove(rig.root)}
     scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});
-    heads.forEach(h=>h.tex.dispose());screens.forEach(s=>s.dispose());renderer.dispose();try{renderer.forceContextLoss()}catch(e){}renderer.domElement.remove()}
+    heads.forEach(h=>h.tex.dispose());envRT.dispose();composer.dispose();screens.forEach(s=>s.dispose());renderer.dispose();try{renderer.forceContextLoss()}catch(e){}renderer.domElement.remove()}
   function showUI(e,i){
     const fs=flagUrl(e.vlag,80);
     ui.innerHTML=`<div class="kte-corner">${esc(opt.single?'Daar is hij!':corners[i%corners.length])}</div>
@@ -223,9 +295,14 @@ export async function play3d(root,items,opt,ctx){
   }
   function next(){
     clearTimeout(timer);stopAudio();idx++;
-    if(fighter){scene.remove(fighter.root);fighter=null}
+    if(fighter){scene.remove(fighter.root);if(fighter.headG){scene.remove(fighter.headG);fighter.headG.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}fighter=null}
     if(idx>=items.length){cleanup();if(items.length>1&&!opt.noFinal&&ctx.final)ctx.final(items,()=>ctl.end());else ctl.end();return}
-    const e=items[idx];fighter=makeFighter(new THREE.Color(e.kleur||'#d9233a'),heads[idx]);scene.add(fighter.root);
+    const e=items[idx];
+    if(rig){rig.u.tint.value.set(e.kleur||'#d9233a');const headG=rigHead(heads[idx],rig.len);scene.add(rig.root,headG);
+      rig.mixer.stopAllAction();rig.acts.walk.reset().setEffectiveTimeScale(1.3).setEffectiveWeight(1).play();
+      const d=[rig.acts.dans1,rig.acts.dans2,rig.acts.dans3],h=hash(e.naam);
+      fighter={root:rig.root,headG,rig:true,phase:0,danceA:d[h%3],danceB:d[(h+1+(h>>3)%2)%3]};}
+    else{fighter=makeFighter(new THREE.Color(e.kleur||'#d9233a'),heads[idx]);scene.add(fighter.root)}
     scrM.map=screens[idx];scrM.needsUpdate=true;ringM.emissive.set(e.kleur||'#f2b632');beams[1].m.color.set(e.kleur||'#d9233a');
     showUI(e,idx);t0=performance.now();burstDone=false;
     if(!opt.muted&&okAud(e.lied)){try{audio=new Audio(e.lied);audio.volume=.9;audio.play().catch(()=>{});dur=10600}catch(x){dur=7400;defaultWalkout(opt.muted)}}
@@ -235,7 +312,22 @@ export async function play3d(root,items,opt,ctx){
   const style=i=>hash(items[i].naam)%3;
   function frame(now){
     if(done)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,T=now/1000;
-    if(fighter){
+    if(fighter&&fighter.rig){
+      const W=3.2,f=fighter,A=rig.acts,vd=Math.min(2.6,A.victory.getClip().duration),swap=(a,b,s)=>{b.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();a.crossFadeTo(b,s,true)};
+      if(f.phase===0&&t>=W){f.phase=1;swap(A.walk,A.victory,.35);burst()}
+      else if(f.phase===1&&t>=W+vd){f.phase=2;swap(A.victory,f.danceA,.5)}
+      else if(f.phase===2&&dur>9000&&t>=W+vd+3){f.phase=3;swap(f.danceA,f.danceB,.6)}
+      f.root.position.set(0,.35,t<W?-5.6+ease(t/W*1.08)*5.6:0);if(f.root.position.z>0)f.root.position.z=0;
+      rig.mixer.update(dt);f.root.updateMatrixWorld(true);
+      const q=new THREE.Quaternion(),p=new THREE.Vector3();rig.head.getWorldQuaternion(q);rig.head.getWorldPosition(p);
+      f.headG.quaternion.copy(q).multiply(rig.q0inv);f.headG.position.copy(p).add(new THREE.Vector3(0,rig.len*.36,0).applyQuaternion(f.headG.quaternion));
+      const fz=f.root.position.z;
+      if(t<.8){const k=smooth(t/.8);cam.position.set(Math.sin(T*.3)*1.2,4.2-k*1.8,11-k*3.2);cam.lookAt(0,2.2-k*.9,-4+k*2)}
+      else if(t<W){cam.position.set(Math.sin(t*.6)*1.3,1.75+Math.sin(t)*.12,fz+4.4);cam.lookAt(0,1.45,fz)}
+      else if(t<W+.75){const k=ease((t-W)/.6);cam.position.set(Math.sin(t*.6)*1.3*(1-k),1.7-.1*k,4.2-.4*k);cam.lookAt(0,1.45,0)}
+      else{const a=Math.sin((t-W-.75)*.45)*1.0,r=3.9;cam.position.set(Math.sin(a)*r,1.55+Math.sin(t*.8)*.15,Math.cos(a)*r);cam.lookAt(0,1.35,0)}
+    }
+    else if(fighter){
       const W=3.0;
       if(t<W){const k=ease(t/W);fighter.root.position.set(0,.35,-7.8+k*7.8);poseWalk(fighter,t)}
       else if(t<W+.75){fighter.root.position.set(0,.35,0);poseVictory(fighter,t-W);if(!burstDone){burstDone=true;burst()}}
@@ -260,7 +352,7 @@ export async function play3d(root,items,opt,ctx){
     smoke.forEach(o=>{o.s.position.x+=o.v*dt;if(Math.abs(o.s.position.x)>5)o.v*=-1});
     let alive=false;for(let i=0;i<SP;i++){if(spL[i]<=0)continue;alive=true;spL[i]-=dt;spV[i*3+1]-=9.8*dt;spP[i*3]+=spV[i*3]*dt;spP[i*3+1]+=spV[i*3+1]*dt;spP[i*3+2]+=spV[i*3+2]*dt;if(spL[i]<=0)spP[i*3+1]=-10}
     if(alive)spG.attributes.position.needsUpdate=true;
-    renderer.render(scene,cam);
+    composer.render(dt);
   }
   const ctl={ended:false,end(){if(ctl.ended)return;ctl.ended=true;opt.onEnd&&opt.onEnd()},skip(){if(!done)cleanup();ctl.end()}};
   next();raf=requestAnimationFrame(frame);
